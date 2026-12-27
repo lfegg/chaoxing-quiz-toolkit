@@ -182,8 +182,8 @@ async function treeImage() {
     [116, 115],
     [244, 115],
   ]
-  c.lineWidth = 1.8
-  c.strokeStyle = '#959ee1'
+  c.lineWidth = 2
+  c.strokeStyle = '#7f8173'
   for (const [i, j] of [
     [0, 1],
     [0, 2],
@@ -202,11 +202,11 @@ async function treeImage() {
   points.forEach(([x, y], i) => {
     c.beginPath()
     c.arc(x, y, 16, 0, Math.PI * 2)
-    c.fillStyle = i ? '#fff' : '#5759e8'
+    c.fillStyle = i ? '#fffefa' : '#82ab29'
     c.fill()
-    c.strokeStyle = '#6366e9'
+    c.strokeStyle = '#5a6242'
     c.stroke()
-    c.fillStyle = i ? '#4249b8' : 'white'
+    c.fillStyle = i ? '#272923' : '#fffefa'
     c.fillText('ABCDEF'[i], x, y + 1)
   })
   return new Promise<Blob>((resolve, reject) =>
@@ -241,7 +241,7 @@ export async function seedExamples() {
     name: '示例题库',
     sortOrder: -1,
     collapsed: false,
-    color: '#6565ec',
+    color: '#6c861f',
   })
   for (const [i, sample] of banks.entries()) {
     const bundle = bundles.find((b) => b.bank.title === sample.title)!

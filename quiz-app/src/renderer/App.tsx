@@ -270,7 +270,10 @@ export function App() {
       <header className="top">
         <div className="brand">
           <img src={brand} alt="" />
-          拾题
+          <span className="brand-text">
+            <strong>拾题</strong>
+            <small className="brand-code">SHITI / LOCAL</small>
+          </span>
         </div>
         <IconButton title="切换题库栏" onClick={() => toggle('left')}>
           <PanelLeft />

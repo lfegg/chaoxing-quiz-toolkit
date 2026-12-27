@@ -44,10 +44,10 @@ export async function initDB(): Promise<void> {
   await db.transaction('rw', db.categories, async () => {
     if (!(await db.categories.count())) {
       await db.categories.bulkAdd([
-        { id: 'work', name: '作业', color: '#4674e5', sortOrder: 0, collapsed: false },
-        { id: 'exam', name: '考试', color: '#805be0', sortOrder: 1, collapsed: false },
-        { id: 'mistakes', name: '错题专项', color: '#e57245', sortOrder: 2, collapsed: false },
-        { id: 'manual', name: '未分类', color: '#768398', sortOrder: 3, collapsed: false },
+        { id: 'work', name: '作业', color: '#8ba72f', sortOrder: 0, collapsed: false },
+        { id: 'exam', name: '考试', color: '#d96b1f', sortOrder: 1, collapsed: false },
+        { id: 'mistakes', name: '错题专项', color: '#b84a30', sortOrder: 2, collapsed: false },
+        { id: 'manual', name: '未分类', color: '#83857a', sortOrder: 3, collapsed: false },
       ])
     }
   })

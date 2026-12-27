@@ -57,7 +57,7 @@ function CategoryEditor({ category, close }: { category?: Category; close: () =>
       </label>
       <label className="row">
         标识颜色
-        <input type="color" name="color" defaultValue={category?.color || '#585de6'} />
+        <input type="color" name="color" defaultValue={category?.color || '#8ba72f'} />
       </label>
       {error && (
         <p role="alert" className="warning">
@@ -185,9 +185,7 @@ function Categories({ close }: { close: () => void }) {
         const items = banks.filter((b) => b.categoryId === category.id)
         return (
           <div className="row" key={category.id}>
-            <span style={{ color: category.color }} aria-hidden>
-              ●
-            </span>
+            <i className="cat-dot" style={{ background: category.color }} aria-hidden />
             <span className="mr-auto">
               {category.name} <small>{items.length}</small>
             </span>

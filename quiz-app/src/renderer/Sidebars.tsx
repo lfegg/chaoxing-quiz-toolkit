@@ -258,28 +258,6 @@ export function Library({ banks, totals, ctx, close }: LibraryProps) {
   )
 }
 
-function Landscape() {
-  return (
-    <svg className="landscape" aria-hidden="true" viewBox="0 0 130 84" fill="none">
-      <circle cx="88" cy="28" r="17" fill="#ffcb76" />
-      <path d="M8 81 70 34l11 6 27-18 28 17v45H8" fill="#dadbff" />
-      <path d="M16 84 79 36l24 18 27-12v42" fill="#b6baff" />
-      <path d="m21 84 50-39 9-12 12 14 44 30v8" fill="#7f85ee" />
-      <path d="M38 84 79 33 64 84" fill="#6267db" />
-      <path d="m80 34 13 18-12-5-4 5-4-3-8 4Z" fill="#fafbff" />
-      <path d="M80 33V10" stroke="#424696" strokeWidth="2" strokeLinecap="round" />
-      <path d="M81 10q5-3 11 0t9-1v11q-4 3-9 0t-11 0Z" fill="#5356e7" />
-      <path d="M0 84q15-20 40-12t52-3 49-12v30H0" fill="#a0a5f8" />
-      <path d="M35 85q7-17 44-9t60-13v23H35" fill="#666bd8" />
-      <path
-        d="M15 36h29m-21 0c-1-8 12-11 14-2m65-5h21"
-        stroke="white"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
-}
 const summary = (q: QuestionItem) =>
   q.stem
     .replace(/!\[.*?\]\(.*?\)|<img[^>]*>/gi, '[图]')
@@ -442,7 +420,6 @@ export function Navigator({ ctx, close }: { ctx: Context; close: () => void }) {
               </button>
             </div>
             <button className="review" onClick={() => exercise('today', c.today)}>
-              <Landscape />
               <strong>
                 今日复习 <em>{c.today.length}</em>
               </strong>
@@ -547,11 +524,11 @@ export function Navigator({ ctx, close }: { ctx: Context; close: () => void }) {
         ) : (
           cells(items, section !== '目录')
         )}
-        {exam && <p className="muted mt-4">蓝色为已答，旗标为疑问。交卷前可随时修改。</p>}
+        {exam && <p className="muted mt-4">灰底为已答，旗标为疑问。交卷前可随时修改。</p>}
         {!exam && section === '目录' && (
           <div className="legend foot">
             <span>
-              <i className="accent" />
+              <i className="current-swatch" />
               当前题
             </span>
             <span>
