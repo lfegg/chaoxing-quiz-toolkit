@@ -1,6 +1,6 @@
 {
   "name": "chaoxing-quiz-exporter",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "description": "Browser-based Chaoxing homework and exam quiz exporter (userscript & Console tool) producing fixed-schema JSON, Markdown, and offline asset ZIP archives.",
   "license": "MIT",
   "keywords": [

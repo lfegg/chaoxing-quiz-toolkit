@@ -29,7 +29,7 @@
     try { window.CXQuizExporter.destroy(); } catch (_) { /* ignore cleanup errors */ }
   }
 
-  const VERSION = '2.2.2';
+  const VERSION = '2.2.3';
   const SCHEMA_VERSION = '1.1.0';
   const BATCH_REPORT_SCHEMA_VERSION = '1.1.0';
   const BLANK_PLACEHOLDER = '______';
@@ -868,6 +868,17 @@
     });
   }
 
+  // JR/T 0253—2022 表 A.3：旧 GBK 双码字 FE80 的 PUA 为 E844，标准字为 䜣 (4723)。
+  // 私用码没有通用字义。只处理已核对的人名，跳过代码、公式、链接和嵌入标记。
+  const LEGACY_NAME_NOTICE = '中的人名旧字形 U+E844 已还原为“䜣”（U+4723），请核对';
+
+  function repairLegacyOptionName(option, warnings) {
+    const text = option.text;
+    if (!text.includes('奕\uE844') || /[`$<>]|\]\(|:\/\//.test(text)) return;
+    option.text = text.replaceAll('奕\uE844', '奕䜣');
+    warnings.push('选项 ' + option.key + LEGACY_NAME_NOTICE);
+  }
+
   function extractQuestion(question, domPosition, prepared) {
     const titleNode = question.querySelector('.mark_name');
     if (!titleNode) throw new Error('question #' + (domPosition + 1) + ' missing .mark_name');
@@ -958,6 +969,8 @@
     } else {
       correctAnswer = normalizeChoiceAnswer(correctRaw, options, type, index);
       userAnswer = normalizeChoiceAnswer(userRaw, options, type, index);
+      // 页面可能以选项全文给出答案，必须先按原文匹配键。后续字体诊断、校验与导出共用修复后的副本。
+      for (const option of options) repairLegacyOptionName(option, extraWarnings);
       if (question.querySelector('.marking_dui')) isCorrect = true;
       else if (question.querySelector('.marking_cuo')) isCorrect = false;
     }
@@ -1351,7 +1364,11 @@
         if (typeof field === 'string' && field !== field.normalize('NFC')) errors.push(prefix + '存在非 NFC 规范化文本');
       }
       const bad = scanSuspiciousText(fields.join('\n'));
-      if (bad.pua.length || bad.replacement.length || bad.controls.length || bad.unassigned.length || bad.noncharacters.length) errors.push(prefix + '检测到乱码/私有区/未分配/控制字符');
+      const suspicious = uniqueNumbers(Object.values(bad).flat());
+      if (suspicious.length) {
+        const codes = suspicious.slice(0, 8).join('、') + (suspicious.length > 8 ? '…' : '');
+        errors.push(prefix + '检测到乱码/私有区/未分配/控制字符（' + codes + '）');
+      }
     });
     return {
       passed: errors.length === 0,
@@ -1835,6 +1852,13 @@
   }
 
   // 兼容 v1 ChaoxingExporter.run(options)，同时供详情页「导出本章」按钮复用。
+  function nameRepairRows(warnings) {
+    const repairs = warnings.filter(text => text.endsWith(LEGACY_NAME_NOTICE));
+    if (!repairs.length) return [];
+    const more = repairs.length > 1 ? '（共 ' + repairs.length + ' 处，详见题库警告）' : '';
+    return [{ text: repairs[0] + more, kind: 'info' }];
+  }
+
   async function run(rawOptions) {
     const options = Object.assign({}, DEFAULT_OPTIONS, window.CHAOXING_EXPORT_OPTIONS || {}, rawOptions || {});
     if (state.running) {
@@ -1909,6 +1933,7 @@
         { text: '章节：' + result.bank.meta.chapter_title, kind: 'info' },
         { text: '校验：通过（' + stats.totalQuestions + '/' + stats.totalQuestions + ' 题，题型全部识别，题干与正确答案非空）', kind: 'ok' },
         { text: '题型：' + formatTypeCounts(stats.types), kind: 'info' },
+        ...nameRepairRows(result.bank.meta.warnings),
         { text: '离线普通图片 ' + stats.assetsDownloaded + '/' + stats.assetsTotal + ' 张，公式图片转 LaTeX ' + result.bank.meta.diagnostics.latex_images_converted + ' 处', kind: 'info' },
         { text: merged.autoDownload !== false ? ('下载文件：' + result.downloads.join('、')) : '已生成在 ChaoxingExporter.lastResult（未下载）', kind: 'ok' }
       ]);
@@ -2521,7 +2546,10 @@
         { text: '节流：' + BATCH_THROTTLE_MS + ' ms/篇；下载：' + zipName, kind: 'info' }
       ];
       for (const entry of reportItems) {
-        if (entry.action === 'exported') rows.push({ text: '✓ ' + entry.directory + '：' + entry.question_count + ' 题（' + formatTypeCounts(entry.types) + '），离线图片 ' + entry.assets_downloaded + '/' + entry.assets_total + '，公式转 LaTeX ' + (entry.latex_images_converted || 0) + ' 处', kind: 'ok' });
+        if (entry.action === 'exported') {
+          rows.push({ text: '✓ ' + entry.directory + '：' + entry.question_count + ' 题（' + formatTypeCounts(entry.types) + '），离线图片 ' + entry.assets_downloaded + '/' + entry.assets_total + '，公式转 LaTeX ' + (entry.latex_images_converted || 0) + ' 处', kind: 'ok' });
+          rows.push(...nameRepairRows(entry.warnings));
+        }
         else if (entry.action === 'failed') rows.push({ text: '✗ ' + entry.list_title + '：' + entry.errors.slice(0, 4).join('；') + (entry.errors.length > 4 ? ' 等 ' + entry.errors.length + ' 条（详见 batch_report.json）' : ''), kind: 'error' });
         else rows.push({ text: '— 跳过「' + entry.list_title + '」：' + (entry.reason || ('状态 ' + entry.status)), kind: 'muted' });
       }

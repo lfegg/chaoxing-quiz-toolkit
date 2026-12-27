@@ -695,7 +695,7 @@ async function run() {
     ok('dist/export_chaoxing.js 构建产物由当前源码生成且不含油猴头');
   }
 
-  for (const suite of ['./regression_export.cjs', './regression_answers.cjs', './regression_verifier.cjs', './regression_exam_list.cjs']) {
+  for (const suite of ['./regression_export.cjs', './regression_answers.cjs', './regression_verifier.cjs', './regression_exam_list.cjs', './regression_unicode.cjs']) {
     await require(suite)(helpers);
   }
   console.log(`\nALL OFFLINE TESTS PASSED (${passCount} groups, 100% synthetic data, zero private fixtures)`);

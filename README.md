@@ -6,7 +6,7 @@
 
 在已登录的 Chrome 页面上下文中运行，直接提取**已批阅且公开正确答案**的作业或考试题目，输出**固定 Schema JSON + 可读 Markdown + 离线图片 ZIP**。不依赖“另存网页 + 外部 Python 解析”，不写死任何课程名、章节题目、答案或题量。
 
-- 导出器版本：**2.2.2**
+- 导出器版本：**2.2.3**
 - 数据 Schema 版本：**1.1.0**
 - 配套刷题软件 [拾题 1.0.0](quiz-app/README.md) 支持浏览器与 Windows x64
 - 开源协议：[MIT](LICENSE)
@@ -38,9 +38,10 @@ npm run dev --prefix quiz-app
 
 ## ✨ 功能特性
 
-- **作业与考试双支持（v2.2.2）**：
+- **作业与考试双支持（v2.2.3）**：
   - 作业详情页、作业列表 iframe 与课程顶层页桥接。
   - 考试列表从 `paging` 配置读取总页数，最多收集前 50 页。只处理状态为「已完成」或「已批阅」且入口为 `viewExamAnswer` 的考试。遇到异常页、页码不符或截断时提示缺页。
+  - 2.2.3 在识别答案键后，将普通选项中“奕”后紧邻的旧字形 `U+E844` 还原为“䜣”（`U+4723`）。弹窗和导出文件会提示核对。其他私用字符仍会阻止导出，错误信息会列出异常码点。
   - 2.2.2 修复正常考试列表携带隐藏验证码模板时被误判为登录页的问题。遇到实际登录或验证提示时暂停处理该页，请在浏览器正常完成验证后重新导出。
   - 考试自动**两跳解析**：先从成绩结果页查找「查看试卷详情」链接，没有链接则直接跳过且**不发起第 2 跳请求**；有链接则跟随中转跳转到真正的试卷批阅详情页（`/exam-ans/exam/test/reVersionPaperMarkContentNew`），再次确认页面展示了正确答案才导出。
 - **油猴自动按钮 + Console 免扩展双模式**：
@@ -68,8 +69,8 @@ npm run dev --prefix quiz-app
 
 1. 安装 Tampermonkey 扩展。
 2. 点击 Tampermonkey 图标 →「添加新脚本…」。
-3. 将编辑器内默认模板全部删除，把本仓库的 **[src/chaoxing_exporter.user.js](src/chaoxing_exporter.user.js)** **全文复制粘贴**进去（版本 `2.2.2`，`@grant none`）。
-4. 按 `Ctrl + S`（Mac 为 `Cmd + S`）保存，然后在 Tampermonkey「已安装脚本」列表确认版本号为 `2.2.2` 且已启用。
+3. 将编辑器内默认模板全部删除，把本仓库的 **[src/chaoxing_exporter.user.js](src/chaoxing_exporter.user.js)** **全文复制粘贴**进去（版本 `2.2.3`，`@grant none`）。
+4. 按 `Ctrl + S`（Mac 为 `Cmd + S`）保存，然后在 Tampermonkey「已安装脚本」列表确认版本号为 `2.2.3` 且已启用。
 5. 回到学习通课程页，按 `F5` 刷新，使用以下按钮：
 
 | 场景 | 操作步骤 | 页面上的按钮与行为 |
@@ -79,7 +80,7 @@ npm run dev --prefix quiz-app
 | **单份考试导出** | 在课程「考试」列表点一场「已完成」考试进入成绩结果页，再点页面蓝色「**查看试卷详情**」链接进入试卷批阅详情页 | 右下角蓝色「导出本章」按钮（URL 路径含 `reVersionPaperMarkContentNew`） |
 | **考试批量导出** | 在课程主页切到「考试」标签（URL 路径含 `/exam-ans/mooc2/exam/exam-list`），刷新页面 | 显示「批量导出已公开答案的考试」按钮；自动跨页收集（上限 50 页），逐份走两跳并跳过未公开答案项，约每篇 800ms 节流 |
 
-> 油猴提示：如果你之前装过本脚本旧版本（例如 `2.2.1`），油猴保存的是你上次粘贴进去的副本，**不会**因为本仓库文件更新而自动更新。请按上述步骤在油猴编辑器里粘贴新版全文并 `Ctrl + S` 保存，确认版本显示为 `2.2.2` 后刷新页面。
+> 油猴提示：如果你之前装过本脚本旧版本（例如 `2.2.2`），油猴保存的是你上次粘贴进去的副本，**不会**因为本仓库文件更新而自动更新。请按上述步骤在油猴编辑器里粘贴新版全文并 `Ctrl + S` 保存，确认版本显示为 `2.2.3` 后刷新页面。
 
 ### 方式 B：Console 免装扩展（临时用一次）
 
@@ -125,7 +126,7 @@ npm run dev --prefix quiz-app
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `schema_version` | string | 固定 `"1.1.0"` |
-| `exporter_version` | string | 导出器版本（如 `"2.2.2"`） |
+| `exporter_version` | string | 导出器版本（如 `"2.2.3"`） |
 | `course_title` | string \| null | 课程名（桥接/缓存/参数获得；未识别到写 `null` 不写空串） |
 | `chapter_title` | string | 标题（取详情页标题，也是试卷名/作业名） |
 | `source_url` | string | 来源页 URL（受 `redactTokens` 控制是否脱敏 `enc`/`stuenc`） |
@@ -270,7 +271,7 @@ npm install          # 安装开发依赖（仅 jsdom，用于离线 DOM 测试�
 
 npm run build        # 从 src/chaoxing_exporter.user.js 生成 dist/export_chaoxing.js
 
-npm test             # 先自动 build 同步 dist，再运行 38 组全合成离线测试（无需任何私有样本）
+npm test             # 先自动 build 同步 dist，再运行 42 组全合成离线测试（无需任何私有样本）
 
 # 独立磁盘校验器：校验你自己导出的 ZIP 解压后的目录（详情见 docs/TESTING.md）
 node scripts/verify_disk_exports.cjs "/路径/到/解压后的导出目录"
@@ -282,8 +283,8 @@ node scripts/verify_disk_exports.cjs "/路径/到/解压后的导出目录"
 
 ## 📚 相关文档
 
-- [IMPLEMENTATION.md（docs/）](docs/IMPLEMENTATION.md)：从 v1.0.0 单章脚本到 v2.2.2 的实现历程、踩坑根因与架构演进。
-- [TESTING.md（docs/）](docs/TESTING.md)：38 组离线测试覆盖清单、独立磁盘校验器完整手册与手动实测建议。
+- [IMPLEMENTATION.md（docs/）](docs/IMPLEMENTATION.md)：从 v1.0.0 单章脚本到 v2.2.3 的实现历程、踩坑根因与架构演进。
+- [TESTING.md（docs/）](docs/TESTING.md)：42 组离线测试覆盖清单、独立磁盘校验器完整手册与手动实测建议。
 - [CONTRIBUTING.md](CONTRIBUTING.md)：参与贡献规范、单源开发流程、测试脱敏强制要求与 Issue 反馈指引。
 - [拾题使用说明](quiz-app/README.md)和[刷题工作台设计](docs/QUIZ_APP_DESIGN.md)涵盖导入、练习、复习、自测、双端备份和验证。
 
