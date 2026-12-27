@@ -7,7 +7,16 @@ node_modules/
 /导出/
 /private/
 *.private.json
-学习通题库_*.zip
+# 单章 ZIP 以任意作业或试卷标题命名
+*.zip
+学习通题库_*/
+拾题-学习进度-*.json
+拾题-完整备份-*/
+
+# 本地配置与凭据
+.env
+.env.*
+!.env.example
 
 # 临时侦察与测试产物
 .recon/

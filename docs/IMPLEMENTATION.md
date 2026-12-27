@@ -224,19 +224,20 @@
 ### 6.1 项目文件职责
 
 ```text
-README.md                        项目总入口：使用说明、Schema 与命令
+README.md                        工具集首页、快速开始与常见问题
 package.json / package-lock.json npm 脚本与测试依赖锁定
-src/chaoxing_exporter.user.js    ★ 唯一手维护源码（油猴元数据 + 全部核心 + UI + 批量）
+src/chaoxing_exporter.user.js    导出器源码（油猴元数据 + 全部核心 + UI + 批量）
 scripts/build_console_export.js  构建脚本：从 src/ 源码生成 dist/export_chaoxing.js
 dist/export_chaoxing.js          构建产物：Console 粘贴即一键单章导出（不手改）
-scripts/verify_disk_exports.cjs  独立磁盘校验器（不调用内置 validate，通用接收任意导出目录）
+scripts/verify_disk_exports.cjs  独立磁盘校验器（读取含 batch_report.json 的批量解压目录）
 tests/offline_test.cjs           离线测试入口及 jsdom 合成环境
 tests/regression_*.cjs          答案、资源、分页、脱敏和独立磁盘校验的回归用例
 tests/helpers/synthetic.cjs      纯合成测试 DOM 构造器（虚构题干与选项）
 docs/IMPLEMENTATION.md           本文档（实现历程、架构与踩坑根因）
 docs/TESTING.md                 测试体系说明与独立磁盘校验器手册
 LICENSE / CONTRIBUTING.md        MIT 许可证与贡献规范
-README.md                        开源版使用、Schema 与隐私说明
+docs/EXPORTER.md                 导出器用法、Schema 与页面 API
+quiz-app/                        拾题 Web 与 Windows 工作台
 ```
 
 ### 6.2 模块划分（都在一个 IIFE 内，`@grant none`）

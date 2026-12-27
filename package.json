@@ -1,11 +1,14 @@
 {
-  "name": "chaoxing-quiz-exporter",
+  "name": "chaoxing-quiz-toolkit",
   "version": "2.2.3",
-  "description": "Browser-based Chaoxing homework and exam quiz exporter (userscript & Console tool) producing fixed-schema JSON, Markdown, and offline asset ZIP archives.",
+  "description": "Export graded Chaoxing quizzes, verify offline archives, and practice locally with Shiti on the web or Windows.",
   "license": "MIT",
   "keywords": [
     "chaoxing",
-    "study",
+    "xuexitong",
+    "question-bank",
+    "offline-first",
+    "shiti",
     "quiz",
     "exporter",
     "userscript",

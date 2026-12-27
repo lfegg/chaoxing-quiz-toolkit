@@ -3,7 +3,7 @@
 // @namespace    https://local.chaoxing-quiz.exporter/
 // @version      2.2.3
 // @description  学习通已公开答案的作业/考试一键导出：详情页导出本份；作业或考试列表页限速同源抓取全部已完成/已公开答案条目（考试自动翻页并跟随“查看试卷详情”两跳），按目录打包 JSON/Markdown/assets ZIP。未公开答案或实验中未展示答案的页面自动跳过或禁用按钮。
-// @author       local
+// @author       chaoxing-quiz-toolkit contributors
 // @match        https://mooc1-api.chaoxing.com/mooc-ans/mooc2/work/view*
 // @match        https://mooc1.chaoxing.com/mooc-ans/mooc2/work/view*
 // @match        https://mooc1.chaoxing.com/mooc-ans/mooc2/work/task*
