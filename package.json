@@ -1,0 +1,25 @@
+{
+  "name": "chaoxing-quiz-exporter",
+  "version": "2.2.2",
+  "description": "Browser-based Chaoxing homework and exam quiz exporter (userscript & Console tool) producing fixed-schema JSON, Markdown, and offline asset ZIP archives.",
+  "license": "MIT",
+  "keywords": [
+    "chaoxing",
+    "study",
+    "quiz",
+    "exporter",
+    "userscript",
+    "tampermonkey"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "build": "node scripts/build_console_export.js",
+    "test": "node scripts/build_console_export.js && node tests/offline_test.cjs",
+    "verify:exports": "node scripts/verify_disk_exports.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "^27.0.0"
+  }
+}

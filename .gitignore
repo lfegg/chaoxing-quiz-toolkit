@@ -1,0 +1,24 @@
+# 依赖
+node_modules/
+**/node_modules/
+
+# 个人导出数据（切勿提交个人题库、作答、分数或带会话参数的报告）
+/exports/
+/导出/
+/private/
+*.private.json
+学习通题库_*.zip
+
+# 临时侦察与测试产物
+.recon/
+.test-artifacts/
+coverage/
+*.log
+
+# 操作系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 说明：dist/export_chaoxing.js 是供直接粘贴使用的预构建产物，保留入库以便直接下载。
