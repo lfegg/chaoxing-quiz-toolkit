@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 export default defineConfig({
-  testDir: './e2e',
+  testDir: './tests/web',
+  outputDir: './node_modules/.cache/playwright',
   retries: 0,
   workers: 2,
   timeout: 35000,

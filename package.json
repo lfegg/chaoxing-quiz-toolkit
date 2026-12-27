@@ -1,28 +1,28 @@
 {
   "name": "chaoxing-quiz-toolkit",
-  "version": "2.2.3",
+  "private": true,
   "description": "Export graded Chaoxing quizzes, verify offline archives, and practice locally with Shiti on the web or Windows.",
   "license": "MIT",
-  "keywords": [
-    "chaoxing",
-    "xuexitong",
-    "question-bank",
-    "offline-first",
-    "shiti",
-    "quiz",
-    "exporter",
-    "userscript",
-    "tampermonkey"
-  ],
   "engines": {
     "node": ">=20.19.0"
   },
+  "workspaces": [
+    "exporter",
+    "quiz-app"
+  ],
   "scripts": {
-    "build": "node scripts/build_console_export.js",
-    "test": "node scripts/build_console_export.js && node tests/offline_test.cjs",
-    "verify:exports": "node scripts/verify_disk_exports.cjs"
-  },
-  "devDependencies": {
-    "jsdom": "^27.0.0"
+    "dev": "npm run dev -w quiz-app",
+    "dev:desktop": "npm run dev:desktop -w quiz-app",
+    "build": "npm run build:exporter && npm run build:web",
+    "build:exporter": "npm run build -w exporter",
+    "build:web": "npm run build:web -w quiz-app",
+    "build:desktop": "npm run build:desktop -w quiz-app",
+    "package:win": "npm run package:win -w quiz-app",
+    "test": "npm test --workspaces",
+    "test:rust": "npm run test:rust -w quiz-app",
+    "test:e2e": "npm run test:e2e -w quiz-app",
+    "test:desktop": "npm run test:desktop -w quiz-app",
+    "test:portable": "npm run test:portable -w quiz-app",
+    "verify:exports": "node exporter/scripts/verify_disk_exports.cjs"
   }
 }

@@ -1,0 +1,13 @@
+{
+  "name": "@chaoxing-quiz-toolkit/exporter",
+  "version": "2.2.3",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build_console_export.js",
+    "test": "npm run build && node tests/offline_test.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "^27.0.0"
+  }
+}

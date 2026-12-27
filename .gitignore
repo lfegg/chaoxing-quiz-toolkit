@@ -1,40 +1,33 @@
-# 依赖
+# 本地依赖和构建缓存
 node_modules/
-**/node_modules/
+coverage/
+*.log
+*.tsbuildinfo
+.test-artifacts/
+.recon/
+/quiz-app/.cargo/config.toml
+/quiz-app/dist/
+/quiz-app/dist-tauri/
+/quiz-app/test-results/
+/quiz-app/playwright-report/
+/quiz-app/.vite/
+/release/
 
-# 个人导出数据（切勿提交个人题库、作答、分数或带会话参数的报告）
+# 个人题库、备份和私有配置
 /exports/
 /导出/
 /private/
 *.private.json
-# 单章 ZIP 以任意作业或试卷标题命名
 *.zip
 学习通题库_*/
 拾题-学习进度-*.json
 拾题-完整备份-*/
-
-# 本地配置与凭据
 .env
 .env.*
 !.env.example
 
-# 临时侦察与测试产物
-.recon/
-.test-artifacts/
-coverage/
-*.log
-/quiz-app/dist/
-/quiz-app/out/
-/quiz-app/dist-desktop/
-/quiz-app/test-results/
-/quiz-app/playwright-report/
-/quiz-app/.vite/
-/quiz-app/*.tsbuildinfo
-
-# 操作系统与编辑器
+# 本机编辑器
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
-
-# 说明：dist/export_chaoxing.js 是供直接粘贴使用的预构建产物，保留入库以便直接下载。
