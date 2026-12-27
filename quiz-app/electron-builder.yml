@@ -1,0 +1,22 @@
+appId: cn.shiti.practice
+productName: 拾题
+directories:
+  output: dist-desktop
+asar: true
+files:
+  - out/**/*
+  - '!node_modules/**'
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+nsis:
+  artifactName: Shiti-Setup-${version}-${arch}.${ext}
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+portable:
+  artifactName: Shiti-Portable-${version}-${arch}.${ext}

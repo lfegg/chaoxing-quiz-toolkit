@@ -8,7 +8,21 @@
 
 - 导出器版本：**2.2.2**
 - 数据 Schema 版本：**1.1.0**
+- 配套刷题软件 [拾题 1.0.0](quiz-app/README.md) 支持浏览器与 Windows x64
 - 开源协议：[MIT](LICENSE)
+
+## 用导出的题库练习
+
+打开「拾题」，把单章或整课 ZIP 直接拖进窗口，核对预览后点「确认导入」。也可以选择 JSON 或解压目录。应用在本机保存题库、草稿、错题和笔记。首次打开可先用示例题库练习。
+
+Windows 用户可直接运行本地构建的 `quiz-app/dist-desktop/Shiti-Portable-1.0.0-x64.exe`。从源码运行 Web 版时，在仓库根目录执行以下命令并打开 [本地工作台](http://127.0.0.1:18781/)。
+
+```sh
+npm ci --prefix quiz-app
+npm run dev --prefix quiz-app
+```
+
+浏览器和桌面应用各自保存进度。换设备或清理本机数据前，请使用左下角「备份与恢复」导出完整 ZIP。详见[使用、测试与打包说明](quiz-app/README.md)。
 
 ---
 
@@ -235,10 +249,11 @@ chaoxing-quiz-exporter/
 │   ├── regression_verifier.cjs      # 独立磁盘校验与篡改测试
 │   └── helpers/
 │       └── synthetic.cjs            # 纯合成 DOM 构造器（虚构题干与选项）
+├── quiz-app/                        # 拾题工作台，单独管理依赖、测试与构建
 ├── docs/
 │   ├── IMPLEMENTATION.md            # 实现历程、架构演进与踩坑根因
 │   ├── TESTING.md                   # 测试体系说明与独立磁盘校验器手册
-│   └── QUIZ_APP_DESIGN.md           # 【规划中，待实现】刷题软件（Web + Electron）设计文档
+│   └── QUIZ_APP_DESIGN.md           # 刷题软件设计与验收场景
 └── node_modules/                    # 本地 npm install 生成的测试依赖目录（不入库）
 ```
 
@@ -270,7 +285,7 @@ node scripts/verify_disk_exports.cjs "/路径/到/解压后的导出目录"
 - [IMPLEMENTATION.md（docs/）](docs/IMPLEMENTATION.md)：从 v1.0.0 单章脚本到 v2.2.2 的实现历程、踩坑根因与架构演进。
 - [TESTING.md（docs/）](docs/TESTING.md)：38 组离线测试覆盖清单、独立磁盘校验器完整手册与手动实测建议。
 - [CONTRIBUTING.md](CONTRIBUTING.md)：参与贡献规范、单源开发流程、测试脱敏强制要求与 Issue 反馈指引。
-- [QUIZ_APP_DESIGN.md（docs/）](docs/QUIZ_APP_DESIGN.md)：**规划中（待实现）**的配套刷题软件设计文档（Web + Electron、TypeScript + Tailwind CSS、三栏可折叠布局、拖拽导入题库与分类、错题与进度管理），与本导出器解耦，计划直接导入本导出器产出的 JSON / 批量 ZIP。
+- [拾题使用说明](quiz-app/README.md)和[刷题工作台设计](docs/QUIZ_APP_DESIGN.md)涵盖导入、练习、复习、自测、双端备份和验证。
 
 ## 📄 License
 

@@ -14,6 +14,13 @@ node_modules/
 .test-artifacts/
 coverage/
 *.log
+/quiz-app/dist/
+/quiz-app/out/
+/quiz-app/dist-desktop/
+/quiz-app/test-results/
+/quiz-app/playwright-report/
+/quiz-app/.vite/
+/quiz-app/*.tsbuildinfo
 
 # 操作系统与编辑器
 .DS_Store

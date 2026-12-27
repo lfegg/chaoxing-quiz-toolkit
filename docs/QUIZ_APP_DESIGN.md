@@ -1,12 +1,12 @@
-# 刷题工作台设计（Web 优先，兼容 Electron）
+# 拾题工作台设计（Web 与 Windows）
 
-> **规划中，尚未实现。** 本文定义目标行为、数据约定和验收场景。目录、类型与命令是实现参考。  
-> 对接导出器 `2.2.2`。当前题库格式为 `1.1.0`，兼容旧版 `1.0.0`。支持单份 JSON、单章 ZIP、批量 ZIP 和解压后的文件夹。  
+> **拾题 1.0.0 已实现。** 本文保留产品设计与验收场景。具体启动、构建和测试命令见[应用使用说明](../quiz-app/README.md)。
+> 对接导出器 `2.2.2`。当前题库格式为 `1.1.0`，兼容旧版 `1.0.0`。支持单份 JSON、单章 ZIP、批量 ZIP 和解压后的文件夹。
 > 相关资料见 [导出格式](../README.md)、[导出器实现](IMPLEMENTATION.md) 和 [测试与样本隐私规范](TESTING.md)。
 
 ## 1. 产品目标与首版体验
 
-保留 DSH 风格的三栏工作台。左栏选题库，中间专注答题，右栏看进度、定位错题和开始复习。两侧均可独立收起。先交付浏览器上的练习流程，稳定后再增加自测、迁移和桌面打包。
+保留 DSH 风格的三栏工作台。左栏选题库，中间专注答题，右栏看进度、定位错题和开始复习。两侧均可独立收起。Web 和桌面版共用题库导入、练习、自测和备份逻辑。
 
 **首版验收场景**　拖入整课 ZIP，选择一份试卷，答错一道题。刷新后，从右栏「待重练」找到它，查看原卷记录，重做答对。次日从「今日复习」再答对一次，该题退出待重练列表。随时可以主动提前重练。原始作答、历史错误和笔记仍在。
 
@@ -24,8 +24,8 @@
 | 共享业务 | `src/shared/` 放版本解析、判分、复习和统计纯函数。Zod 校验外部数据，JSZip 读取归档。 |
 | 存储 | IndexedDB + Dexie 存原始 JSON、图片 Blob 和学习记录。两端共用表结构，各自独立保存，迁移见第 11 节。 |
 | 排版 | `react-markdown`、`remark-gfm`、`remark-math`、`rehype-raw`、`rehype-sanitize`、`rehype-katex` 与 KaTeX CSS。 |
-| 验证 | Vitest、Testing Library 和浏览器集成测试。默认用导出器从合成页面生成的 ZIP 验证。 |
-| 桌面 | Electron + electron-vite + electron-builder，复用 Web 界面，最后接入原生对话框并打包 Windows 安装版和便携版。 |
+| 验证 | Vitest、fake-indexeddb、Playwright 浏览器和桌面集成测试。默认用导出器从合成页面生成的 ZIP 验证。 |
+| 桌面 | Electron + electron-vite + electron-builder，复用 Web 界面，通过原生对话框读写文件，提供 Windows x64 安装版和便携版。 |
 
 通过 `PlatformAdapter` 隔离目录遍历、文件选择和备份保存，业务层只处理相对路径和 `File / Blob`。图片按题库 ID 和路径查找，使用 `URL.createObjectURL` 展示，在组件卸载或切换图片后用 `URL.revokeObjectURL` 释放。
 
@@ -33,78 +33,21 @@
 
 ---
 
-## 3. 项目目录结构（规划）
+## 3. 项目目录结构
 
-建议建立独立子目录 `quiz-app/`，单独管理应用依赖，保持导出脚本零运行时依赖。下列目录是完整规划，桌面配置、主进程和预加载脚本在 M4 增加。
+应用在 [quiz-app/](../quiz-app/) 内单独管理依赖，导出脚本继续保持零运行时依赖。
 
-```text
-quiz-app/
-├── package.json
-├── tsconfig.json / tsconfig.node.json
-├── vite.config.ts                 # Web 纯浏览器开发与构建配置（root 指向 src/renderer 或独立入口）
-├── electron.vite.config.ts        # Electron 三端（main/preload/renderer）构建配置
-├── tailwind.config / postcss 配置  # Tailwind CSS v4 通过 @tailwindcss/vite 插件接入，无需复杂配置
-├── electron-builder.yml           # 桌面 NSIS / 便携包打包配置（产物输出 dist-desktop/）
-├── index.html                     # Web 入口 HTML（双端共享 HTML 模板亦可）
-└── src/
-    ├── shared/                    # ★ 纯 TS 平台无关核心（可脱离浏览器用 Vitest 单测）
-    │   ├── types.ts               # 题库 Schema 类型、内部题库模型、进度/错题/分类/会话类型
-    │   ├── schema.ts              # 导入 JSON Schema 1.0.0 / 1.1.0 校验与迁移归一化
-    │   ├── importer.ts            # ZIP（含 batch_report 批量拆包）/ JSON / 虚拟文件列表 -> 题库列表
-    │   ├── grader.ts              # 单选/判断/多选/填空逐空/简答自评判分器
-    │   ├── sessions.ts            # 会话恢复、交卷与待自评
-    │   ├── backup.ts              # 备份清单校验与恢复映射
-    │   ├── stats.ts               # 进度、错题分类与今日复习
-    │   └── format.ts              # 题干摘要（去 Markdown 标记生成目录短标题）、填空旧格式解析等
-    ├── main/                      # Electron 主进程（仅桌面端编译运行）
-    │   ├── index.ts               # 创建窗口、菜单/快捷键、外部链接拦截
-    │   └── ipc.ts                 # dialog 打开文件/目录、备份保存对话框、可选的目录递归读取 IPC
-    ├── preload/
-    │   └── index.ts               # contextBridge 暴露类型安全的 window.desktopBridge
-    └── renderer/                  # ★ 共享 UI（Web 与 Electron 共用）
-        ├── main.tsx               # React 挂载入口 + Dexie 初始化 + KaTeX CSS 引入
-        ├── App.tsx                # 应用顶层：数据初始化、全局快捷键、三栏外壳
-        ├── index.css              # Tailwind v4 @import + 自定义滚动条/prose 排版微调
-        ├── db/
-        │   └── database.ts        # Dexie 数据库定义、表索引、CRUD 事务函数
-        ├── services/
-        │   ├── platform.ts        # PlatformAdapter 接口定义
-        │   ├── webPlatform.ts     # Web 实现（webkitGetAsEntry 遍历目录、<a download> 导出备份）
-        │   └── desktopPlatform.ts # Electron 实现（桥接调用 window.desktopBridge，不存在时回退 Web 实现）
-        ├── stores/
-        │   ├── libraryStore.ts    # 题库状态：题库列表、分类列表、导入任务队列与进度提示
-        │   ├── practiceStore.ts   # 当前练习状态：当前题库、题目队列、当前题下标、作答与判分、交卷结果
-        │   └── uiStore.ts         # UI 状态：左右栏折叠/宽度、右栏 Tab 与筛选、主题（持久化 localStorage）
-        ├── hooks/
-        │   ├── useAssetUrl.ts     # Markdown 相对图片路径 -> IndexedDB Blob URL 解析
-        │   └── useHotkeys.ts      # 键盘快捷键绑定（输入框聚焦时自动忽略字母快捷键）
-        └── components/
-            ├── layout/
-            │   ├── TopBar.tsx             # 顶栏：左右折叠按钮、题库标题、模式切换、主题切换
-            │   ├── ResizableLayout.tsx    # 三栏外壳：左栏 / 中间 flex-1 / 右栏、分隔条拖拽调宽、窄屏抽屉模式
-            │   └── ImportDropOverlay.tsx  # 全局拖拽悬停遮罩层
-            ├── sidebar-left/
-            │   ├── LeftSidebar.tsx        # 左栏容器：导入按钮 + 搜索框 + 分类树/题库列表
-            │   ├── DropZoneCard.tsx       # 左栏内嵌「拖拽题库到这里」虚线卡片
-            │   ├── CategoryGroup.tsx      # 可折叠分类组（含数量、重命名、删除、新建题库到此分类）
-            │   ├── BankListItem.tsx       # 单份题库卡片：标题、来源标签、题数、进度条、错题数角标
-            │   └── CategoryManageModal.tsx# 新建/重命名/删除分类弹窗
-            ├── practice/
-            │   ├── PracticeArea.tsx       # 中间主区容器：顶部模式与筛选条 + 进度条 + 题目区 + 底部操作栏
-            │   ├── StemRenderer.tsx       # Markdown + KaTeX + 表格/代码 + 自定义图片组件 + 填空占位高亮
-            │   ├── ChoiceOptions.tsx      # 单选/多选/判断选项卡片（选中态、对勾/叉反馈色）
-            │   ├── FillInputs.tsx         # 多空逐空输入框（对应 correct_answer 数组下标）
-            │   ├── ShortAnswerPanel.tsx   # 简答/计算作答框 +「显示参考答案」+ 自评按钮（对/半对/错）
-            │   ├── AnswerFeedback.tsx     # 判分反馈条：对/半对/错、正确答案、你的答案对比、解析与个人笔记
-            │   └── ExamResultModal.tsx    # 考试/自测模式交卷成绩单弹窗（一键生成错题重练）
-            └── sidebar-right/
-                ├── RightSidebar.tsx       # 右栏容器：进度概览卡 + 复习入口 + 视图 Tab + 列表
-                ├── ProgressOverview.tsx   # 进度条、正确率、四色状态统计（对/半对/错/未做）
-                ├── FilterPills.tsx        # 快捷入口（未做 / 待重练 / 今日复习）
-                ├── QuestionTree.tsx       # 目录列表：按题型分组折叠 或 题号平铺，带状态色块与短摘要
-                ├── MistakeGroups.tsx      # 错题分类视图：按来源/顽固程度/题型分组的错题列表 + 一键重练
-                └── QuestionRow.tsx        # 单行题号项：状态色块 + 题号 + 题型 + 摘要 + 错题次数/星标
-```
+| 路径 | 主要职责 |
+| --- | --- |
+| `src/shared/types.ts` | 题库、原卷、资源、答题记录与会话的公共类型 |
+| `src/shared/archive.ts`、`schema.ts`、`importer.ts` | 归档限制、路径检查、版本归一化、资源与报告匹配 |
+| `src/shared/learning.ts`、`backup.ts` | 判分、复习、成绩汇总与备份恢复 |
+| `src/renderer/db/` | Dexie 表、导入与删除、会话与进度事务 |
+| `src/renderer/main.tsx`、`App.tsx`、`workspace.tsx` | 初始化、布局、当前会话、保存队列和轮次管理 |
+| `src/renderer/Practice.tsx`、`Rich.tsx`、`Sidebars.tsx` | 答题、富文本与本地图片、题库列表和复习导航 |
+| `src/renderer/platform.ts`、`transfer.tsx`、`organize.tsx` | 文件适配、导入预览、迁移与分类管理 |
+| `src/main/`、`src/preload/` | 桌面窗口、文件对话框和受限的进程通信 |
+| `tests/`、`e2e/`、`e2e-desktop/` | 业务测试、浏览器端到端测试和桌面烟测 |
 
 ---
 
@@ -112,7 +55,7 @@ quiz-app/
 
 ### 4.1 桌面宽屏示意
 
-顶栏高 44px，保留两侧展开按钮、题库标题、练习或自测模式、出题顺序和专注模式。左侧选中「数据结构练习」后，右侧只统计该题库。下表展示第 13 题尚未提交时的界面。
+顶栏保留两侧展开按钮、练习或自测模式、外观和专注模式。中央题卡上方提供题库标题、出题顺序和练习记录。左侧选中「数据结构练习」后，右侧只统计该题库。下表展示第 13 题尚未提交时的界面。
 
 | 左栏 · 题库 | 中间 · 数据结构练习 | 右栏 · 进度 |
 | --- | --- | --- |
@@ -133,48 +76,9 @@ quiz-app/
 | 窄屏 | 窗口窄于 1180px 时右栏改为抽屉，窄于 920px 时左栏也改为抽屉。一次只展开一个抽屉，支持 Esc 和点击背板关闭，关闭后焦点返回触发按钮。抽屉状态不覆盖宽屏偏好。 |
 | 滚动 | 顶栏和中央底部操作条固定。左栏列表、中央题目和右栏目录独立滚动。动画期间侧栏内容保留用户设定的展开宽度，避免文字反复换行。 |
 
-### 4.3 Tailwind CSS 宽屏外壳示例
+### 4.3 布局与焦点
 
-下例仅展示布局层级。正式组件还需添加焦点管理、折叠区的 `inert`、可访问的分隔条与窄屏抽屉。
-
-```tsx
-// ResizableLayout.tsx 核心结构示意
-<div className="h-screen w-screen overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col select-none">
-  <TopBar />
-  <div className="relative flex flex-1 min-h-0 overflow-hidden">
-    {/* 左栏：桌面宽屏为并排 push，窄屏为 overlay 抽屉 */}
-    <aside
-      style={{ width: leftCollapsed ? 0 : `${leftWidth}px` }}
-      className="shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden transition-[width] duration-200 ease-out"
-    >
-      <div className="h-full flex flex-col" style={{ width: `${leftWidth}px` }}>
-        <LeftSidebar />
-      </div>
-    </aside>
-
-    {/* 左分隔条 */}
-    {!leftCollapsed && <div onMouseDown={startLeftDrag} className="w-[6px] shrink-0 cursor-col-resize hover:bg-blue-500/50 z-20" />}
-
-    {/* 中间主区 */}
-    <main className="flex-1 min-w-0 flex flex-col bg-slate-50 dark:bg-slate-950">
-      <PracticeArea />
-    </main>
-
-    {/* 右分隔条与右栏同理 */}
-    {!rightCollapsed && <div onMouseDown={startRightDrag} className="w-[6px] shrink-0 cursor-col-resize hover:bg-blue-500/50 z-20" />}
-    <aside
-      style={{ width: rightCollapsed ? 0 : `${rightWidth}px` }}
-      className="shrink-0 border-l border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden transition-[width] duration-200 ease-out"
-    >
-      <div className="h-full flex flex-col" style={{ width: `${rightWidth}px` }}>
-        <RightSidebar />
-      </div>
-    </aside>
-  </div>
-</div>
-```
-
-> 补充：`select-none` 放在整体外壳避免点按钮时选中文字，但题干与解析容器单独加 `select-text` 方便用户复制题目文字。
+折叠侧栏时卸载对应区域，专注模式保留原来的宽屏偏好。窄屏抽屉使用原生 `dialog`，正文区允许选择题干、选项和解析文字。布局组件和断点样式分别见 [App.tsx](../quiz-app/src/renderer/App.tsx) 和 [index.css](../quiz-app/src/renderer/index.css)。
 
 ---
 
@@ -355,7 +259,7 @@ const stores = {
 
 从上到下依次是「导入题库」「管理分类」、拖拽区、搜索筛选和可折叠分类列表。支持多选 JSON、ZIP 或选择一个文件夹。标题、原文件名和标签均可搜索，可筛选有待重练题、未完成或收藏的题库。
 
-- 首次创建「作业」「考试」「错题专项」「未分类」。新题库按来源建议分类，改名和再次补图不改变分类。允许新建、改名、改色、折叠和调整分类顺序。
+- 首次创建「作业」「考试」「错题专项」「未分类」及含三份合成样例的「示例题库」。新题库按来源建议分类，改名和再次补图不改变分类。允许新建、改名、改色、折叠和调整分类顺序。
 - 题库卡片显示名称、来源、题数、待重练数、四段进度条和收藏状态。支持置顶、拖动到分类、通过菜单移动。切换题库先保存当前会话，未交卷时按第 9 节处理。
 - 删除分类默认将题库移入「未分类」。若选择连同题库删除，列出题库与学习记录的影响范围，提供备份入口并再次确认。删除题库时在单个事务同步清理该实例的存档、图片、会话、历史和进度，不影响同内容的其他副本。
 
@@ -387,7 +291,7 @@ const stores = {
 
 ### 7.1 默认显示
 
-未选中题库时提示「在左侧选择或导入一份题库」。选中后，顶部显示题库名、题型分布和切换入口。下方固定显示三项可点击数字「未做」「待重练」「今日复习」。原卷错题可能同时尚未在本软件做过，三项数量不相加。
+未选中题库时提示「在左侧选择或导入一份题库」。选中后，中央显示题库名，右侧可切换按题型分组并查看数量。进度栏显示三项可点击数字「未做」「待重练」「今日复习」。原卷错题可能同时尚未在本软件做过，三项数量不相加。
 
 - **进度**　按每题最近一次已判结果分成对、半对、错、未做，四项之和等于题量。已做数等于前三项之和。正确率为全对数除以已做数，分母为零显示「—」。用文字或图标配合绿、黄、红、灰色，不能只靠颜色。草稿和待自评不覆盖上次已判结果。
 - **目录**　支持按题型折叠或题号平铺。单行展示题号、题型、约 20 字的题干摘要、错误次数和收藏状态。图片显示「[图]」，保留公式可读字符。当前题高亮并滚动到可见区域。点击行可跳转，切换队列的规则见第 9 节。
@@ -544,7 +448,7 @@ interface PlatformAdapter {
 
 ## 12. 实施顺序与验证方式
 
-先用真实导出流程生成合成样本，再开展界面工作。Web 端优先完成一次可恢复的复习过程。工程初期仅保留平台接口，桌面环境和打包工具放在最后接入。
+下表保留各阶段的交付目标。应用与导出器分别运行测试。
 
 | 阶段 | 交付内容 | 进入下一阶段前的验证 |
 | --- | --- | --- |
@@ -556,11 +460,13 @@ interface PlatformAdapter {
 
 **测试来源**　从 [合成样本生成器](../tests/helpers/synthetic.cjs) 生成虚构页面，复用 [离线测试](../tests/offline_test.cjs) 的模拟请求与下载方式，让当前导出器实际生成 JSON、单章 ZIP 和有报告的批量 ZIP，再交给导入器。另设旧版 `1.0.0` 与早期 `1.1.0` 合成夹具。异常样本在测试内复制后单独修改，保留原样例用于对照。可选真实样本只从仓库外的 `QUIZ_PRIVATE_SAMPLE_DIR` 读取，未设置时跳过，公开测试不依赖个人文件。
 
-**建议验收命令**　在未来的 `quiz-app/` 内运行 `npx vitest run`、`npx tsc --noEmit`、`npm run build:web`。M2 起加入浏览器交互与 IndexedDB 集成测试，M4 再运行桌面构建和安装测试。记录实际结果、未通过项和未验证的平台。当前仓库的 `npm test` 只覆盖导出器。
+**验证入口**　在 `quiz-app/` 下运行 `npm run typecheck`、`npm test`、`npm run build:web` 和 `npm run test:e2e`。桌面打包和验证命令见[应用使用说明](../quiz-app/README.md)。仓库根目录的 `npm test` 只覆盖导出器。
 
 ---
 
 ## 13. 验收清单
+
+以下为每个版本复核用的清单。自动化覆盖范围与需要人工检查的项目见[测试说明](TESTING.md#拾题工作台)。
 
 ### 13.1 导入与判分
 
