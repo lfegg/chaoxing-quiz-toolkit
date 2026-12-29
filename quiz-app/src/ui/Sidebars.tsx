@@ -6,6 +6,7 @@ import {
   ChevronRight,
   CircleDashed,
   CloudUpload,
+  DatabaseBackup,
   Ellipsis,
   FileText,
   Flag,
@@ -21,13 +22,14 @@ import {
   Search,
   Star,
   Keyboard,
+  X,
 } from 'lucide-react'
-import type { BankRecord, QuestionItem } from '../core/types'
+import type { BankRecord, QuestionItem, QuestionProgress } from '../core/types'
 import { answered, isMistake, isPending, stats } from '../core/learning'
 import { db } from '../db/database'
 import { IconButton, notify, report, resultText, show, titleOf, typeText } from './ui'
 import { act, current, newRound, openBank, useWorkspace, type Context } from './workspace'
-import { BackupButton, importDialog } from './transfer'
+import { backupDialog, importDialog } from './transfer'
 import { manageBank, manageCategories } from './organize'
 import { origin } from './Practice'
 
@@ -42,8 +44,8 @@ function ProgressLine({ c, total }: { c: Counts; total: number }) {
   )
 }
 
-export function shortcuts() {
-  void show('键盘快捷键', (close) => (
+function shortcuts() {
+  return show('键盘快捷键', (close) => (
     <>
       {[
         ['选择选项', 'A – Z / 1 – 9'],
@@ -77,42 +79,41 @@ interface LibraryProps {
 }
 export function Library({ banks, totals, ctx, close }: LibraryProps) {
   const cats = useLiveQuery(() => db.categories.orderBy('sortOrder').toArray(), []) || []
+  const search = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
-  const [filter, setFilter] = useState('')
+  const [selected, setFilter] = useState('')
+  const filter = ctx?.exam && selected !== 'star' ? '' : selected
+  const query = text.trim().toLowerCase()
+  const filtering = !!(filter || query)
   const [target, setTarget] = useState('')
   const matches = banks
     .filter((b) => {
       if (
+        query &&
         ![b.title, b.customTitle, b.courseTitle, b.sourceFileName, ...b.tags]
           .join(' ')
           .toLowerCase()
-          .includes(text.trim().toLowerCase())
+          .includes(query)
       )
         return false
+      if (!filter) return true
+      if (filter === 'star') return b.favorite
       const c = totals.get(b.id)
-      return (
-        !filter ||
-        (filter === 'star'
-          ? b.favorite
-          : ctx?.exam
-            ? true
-            : filter === 'todo'
-              ? c?.unseen
-              : c?.pending.length)
-      )
+      return filter === 'todo' ? c?.unseen : c?.pending.length
     })
     .sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.sortOrder - b.sortOrder)
-  const choose = () => {
+  const openDialog = (action: () => Promise<void>) => () => {
     close()
-    void importDialog().catch(report)
+    void action().catch(report)
   }
+  const choose = openDialog(importDialog)
   return (
     <div className="library">
       <div className="lib-top">
         <div className="row">
           <h2>我的题库</h2>
           <span className="spacer" />
-          <IconButton title="管理分类" onClick={() => manageCategories().catch(report)}>
+          <IconButton title="管理分类" onClick={openDialog(manageCategories)}>
             <FolderCog />
           </IconButton>
         </div>
@@ -123,12 +124,25 @@ export function Library({ banks, totals, ctx, close }: LibraryProps) {
         <div className="search">
           <Search />
           <input
+            ref={search}
             aria-label="搜索题库"
             type="search"
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="搜索题库、标签…"
           />
+          {text && (
+            <IconButton
+              className="search-clear"
+              title="清空搜索"
+              onClick={() => {
+                setText('')
+                search.current?.focus()
+              }}
+            >
+              <X />
+            </IconButton>
+          )}
           <label className={filter ? 'accent' : ''} title="筛选题库">
             <ListFilter />
             <select aria-label="筛选题库" value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -145,11 +159,11 @@ export function Library({ banks, totals, ctx, close }: LibraryProps) {
         </div>
       </div>
       <div className="scroll library-list">
-        {(filter || text) && !matches.length && <p className="muted p-3">没有匹配的题库</p>}
+        {filtering && !matches.length && <p className="muted p-3">没有匹配的题库</p>}
         {cats.map((cat) => {
           const list = matches.filter((b) => b.categoryId === cat.id)
-          if ((filter || text) && !list.length) return null
-          const open = !cat.collapsed || !!text || !!filter
+          if (filtering && !list.length) return null
+          const open = !cat.collapsed || filtering
           const FolderIcon = open && list.length ? FolderOpen : Folder
           return (
             <section
@@ -179,6 +193,7 @@ export function Library({ banks, totals, ctx, close }: LibraryProps) {
               <button
                 className="category"
                 aria-expanded={open}
+                disabled={filtering}
                 onClick={() => db.categories.update(cat.id, { collapsed: open }).catch(report)}
               >
                 {open ? <ChevronDown /> : <ChevronRight />}
@@ -229,7 +244,7 @@ export function Library({ banks, totals, ctx, close }: LibraryProps) {
                       {!ctx?.exam && (
                         <IconButton
                           title={'题库设置 ' + titleOf(b)}
-                          onClick={() => manageBank(b).catch(report)}
+                          onClick={openDialog(() => manageBank(b))}
                         >
                           <Ellipsis />
                         </IconButton>
@@ -247,9 +262,12 @@ export function Library({ banks, totals, ctx, close }: LibraryProps) {
           拖拽题库到这里<small>JSON、ZIP 或文件夹</small>
         </button>
         <div className="row">
-          <BackupButton />
+          <button className="side-link" onClick={openDialog(backupDialog)}>
+            <DatabaseBackup />
+            备份与恢复
+          </button>
           <span className="spacer" />
-          <IconButton title="键盘快捷键" onClick={shortcuts}>
+          <IconButton title="键盘快捷键" onClick={openDialog(shortcuts)}>
             <Keyboard />
           </IconButton>
         </div>
@@ -258,11 +276,23 @@ export function Library({ banks, totals, ctx, close }: LibraryProps) {
   )
 }
 
-const summary = (q: QuestionItem) =>
-  q.stem
-    .replace(/!\[.*?\]\(.*?\)|<img[^>]*>/gi, '[图]')
+const IMAGE_MARK = '\uFFFC'
+const summary = (q: QuestionItem) => {
+  return q.stem
+    .replace(/!\[[^\]]*\]\([^)]*\)|<img[^>]*>/gi, IMAGE_MARK)
     .replace(/<[^>]*>|[*`$#]/g, '')
-    .slice(0, 28)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(.{28}).+$/u, '$1…')
+    .replaceAll(IMAGE_MARK, '[图]')
+}
+function mistakeNote(q: QuestionItem, p: QuestionProgress, partial: boolean) {
+  if (p.wrongCount) return `错 ${p.wrongCount} 次`
+  if (partial && p.partialCount) return `半对 ${p.partialCount} 次`
+  if (q.originIsCorrect === false) return '原卷错题'
+  if (p.everAddedManually) return '手动加入'
+  return '待重练'
+}
 export function Navigator({ ctx, close }: { ctx: Context; close: () => void }) {
   const { s, qs, ps, counts: c, exam } = ctx
   const { q } = current(ctx)
@@ -335,6 +365,7 @@ export function Navigator({ ctx, close }: { ctx: Context; close: () => void }) {
             a = status.get(t.key)
           const result = inExam ? (roundMarks?.get(a!.attemptId) ?? 'unseen') : p.lastResult
           const mark = exam ? (answered(a?.answer ?? null) ? 'picked' : 'unseen') : result
+          const preview = exam ? '' : summary(t)
           const title = exam
             ? mark === 'picked'
               ? '已答'
@@ -343,7 +374,7 @@ export function Navigator({ ctx, close }: { ctx: Context; close: () => void }) {
               ' · ' +
               typeText[t.type] +
               ' · ' +
-              summary(t)
+              preview
           return (
             <div className="cell" key={t.key}>
               <button
@@ -355,12 +386,12 @@ export function Navigator({ ctx, close }: { ctx: Context; close: () => void }) {
                 className={'number ' + mark}
               >
                 <span>{t.index}</span>
-                {list && <span>{summary(t)}</span>}
+                {list && <span>{preview}</span>}
                 {exam ? a?.flagged && <Flag /> : p.isFavorite && <Star fill="currentColor" />}
               </button>
               {list && !exam && section === '错题' && (
                 <button className="link" onClick={() => origin(t, p)}>
-                  错 {p.wrongCount} 次
+                  {mistakeNote(t, p, partial)}
                 </button>
               )}
             </div>
@@ -369,7 +400,7 @@ export function Navigator({ ctx, close }: { ctx: Context; close: () => void }) {
       </div>
     )
   }
-  const practiced = qs.filter((t) => ps.get(t.key)?.lastResult === 'unseen')
+  const unseen = qs.filter((t) => ps.get(t.key)?.lastResult === 'unseen')
   const done = exam ? s.items.filter((i) => answered(i.answer)).length : c.done
   const total = exam ? s.items.length : qs.length
   const exercise = (source: 'today' | 'mistakes' | 'unseen' | 'favorites', questions: QuestionItem[]) => {
@@ -410,16 +441,16 @@ export function Navigator({ ctx, close }: { ctx: Context; close: () => void }) {
               ))}
             </div>
             <div className="twos quick">
-              <button onClick={() => exercise('unseen', practiced)}>
+              <button disabled={!unseen.length} onClick={() => exercise('unseen', unseen)}>
                 <CircleDashed />
                 未做 <strong>{c.unseen}</strong>
               </button>
-              <button onClick={() => exercise('mistakes', c.pending)}>
+              <button disabled={!c.pending.length} onClick={() => exercise('mistakes', c.pending)}>
                 <RotateCcw />
                 待重练 <strong>{c.pending.length}</strong>
               </button>
             </div>
-            <button className="review" onClick={() => exercise('today', c.today)}>
+            <button className="review" disabled={!c.today.length} onClick={() => exercise('today', c.today)}>
               <strong>
                 今日复习 <em>{c.today.length}</em>
               </strong>

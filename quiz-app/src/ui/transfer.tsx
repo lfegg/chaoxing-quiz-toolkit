@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Archive, FileUp, FolderOpen, DatabaseBackup, HardDriveDownload, Import } from 'lucide-react'
+import { Archive, FileUp, FolderOpen, HardDriveDownload, Import } from 'lucide-react'
 import { parseFiles } from '../core/importer'
 import { createBackup, previewBackup, restoreBackup, type RestorePlan } from '../core/backup'
 import { localDay } from '../core/learning'
 import type { VirtualFile } from '../core/types'
 import { db, importBundle, inspectBundle } from '../db/database'
 import { platform } from '../platform/platform'
-import { busy, confirmAction, notify, report, show, titleOf } from './ui'
+import { busy, confirmAction, notify, show, titleOf } from './ui'
 import { flush, openBank, useWorkspace } from './workspace'
 
 export async function importDialog() {
@@ -327,12 +327,4 @@ export async function backupDialog() {
       location.reload()
     }
   } else await exportData(action === 'full')
-}
-export function BackupButton() {
-  return (
-    <button className="side-link" onClick={() => backupDialog().catch(report)}>
-      <DatabaseBackup />
-      备份与恢复
-    </button>
-  )
 }

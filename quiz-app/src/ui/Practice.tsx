@@ -21,7 +21,7 @@ import {
   BookOpenCheck,
   BookmarkPlus,
 } from 'lucide-react'
-import { answered, blocked, grade, isPending } from '../core/learning'
+import { answered, blocked, grade, isPending, type ProgressChange } from '../core/learning'
 import type { Answer, QuestionItem, QuestionProgress } from '../core/types'
 import { act, current, edit, finish, history, newRound, useWorkspace, type Context } from './workspace'
 import { db } from '../db/database'
@@ -37,6 +37,30 @@ function AnswerView({ q, value }: { q: QuestionItem; value: Answer | null }) {
         <Rich key={i} text={v || '未作答'} bankId={q.bankId} />
       ))}
     </>
+  )
+}
+
+function ReviewActions({ q, p, close }: { q: QuestionItem; p: QuestionProgress; close?: () => void }) {
+  const includePartial = useWorkspace((st) => st.includePartial)
+  const pending = isPending(q, p, includePartial)
+  function toggle(manual: ProgressChange['manual']) {
+    void edit(q.key, { manual })
+    close?.()
+  }
+  return (
+    <div className={close ? 'actions' : 'row wrap'}>
+      <button className={close ? 'btn' : 'link'} onClick={() => toggle(pending ? 'exclude' : 'include')}>
+        {!close && <BookmarkPlus />}
+        {pending ? '移出待重练' : '加入待重练'}
+      </button>
+      <button
+        className={close ? 'btn primary' : 'link'}
+        onClick={() => toggle(p.mastered ? 'unmaster' : 'master')}
+      >
+        {!close && <CheckCheck />}
+        {p.mastered ? '取消掌握' : '标为已掌握'}
+      </button>
+    </div>
   )
 }
 
@@ -64,26 +88,7 @@ export function origin(q: QuestionItem, p: QuestionProgress) {
           {s}
         </p>
       ))}
-      <div className="actions">
-        <button
-          className="btn"
-          onClick={() => {
-            void edit(q.key, { manual: isPending(q, p) ? 'exclude' : 'include' })
-            close()
-          }}
-        >
-          {isPending(q, p) ? '移出待重练' : '加入待重练'}
-        </button>
-        <button
-          className="btn primary"
-          onClick={() => {
-            void edit(q.key, { manual: p.mastered ? 'unmaster' : 'master' })
-            close()
-          }}
-        >
-          {p.mastered ? '取消掌握' : '标为已掌握'}
-        </button>
-      </div>
+      <ReviewActions q={q} p={p} close={close} />
     </>
   ))
 }
@@ -149,25 +154,16 @@ function Feedback({ ctx }: { ctx: Context }) {
           ))}
         </div>
       ) : (
-        <div className="row wrap">
-          <button
-            className="link"
-            onClick={() => edit(q.key, { manual: isPending(q, p) ? 'exclude' : 'include' })}
-          >
-            <BookmarkPlus />
-            {isPending(q, p) ? '移出待重练' : '加入待重练'}
-          </button>
-          <button
-            className="link"
-            onClick={() => edit(q.key, { manual: p.mastered ? 'unmaster' : 'master' })}
-          >
-            <CheckCheck />
-            {p.mastered ? '取消掌握' : '标为已掌握'}
-          </button>
-        </div>
+        <ReviewActions q={q} p={p} />
       )}
     </div>
   )
+}
+
+function choiceState(checked: boolean, correct?: boolean) {
+  if (correct) return 'right'
+  if (!checked) return ''
+  return correct === false ? 'bad' : 'picked'
 }
 
 export function Practice({ ctx, drawer }: { ctx: Context; drawer: boolean }) {
@@ -183,7 +179,9 @@ export function Practice({ ctx, drawer }: { ctx: Context; drawer: boolean }) {
   const canSubmit = !exam && !locked && !missing && (self || answered(draft))
   const last = s.cursor === s.items.length - 1
   const active = s.status === 'active'
-  const choices = q.type === 'multi' || q.type === 'single' || q.type === 'judge'
+  const multi = q.type === 'multi'
+  const choices = multi || q.type === 'single' || q.type === 'judge'
+  const answerKeys = locked && q.grading.kind === 'choice' ? q.grading.keys : undefined
   const picked = Array.isArray(draft) ? draft : [draft]
   function write(answer: Answer) {
     if (locked) return
@@ -192,7 +190,7 @@ export function Practice({ ctx, drawer }: { ctx: Context; drawer: boolean }) {
   }
   function choose(key: string) {
     if (locked) return
-    if (q.type === 'multi') {
+    if (multi) {
       const keys = Array.isArray(draft) ? draft : []
       write(keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key])
     } else {
@@ -269,12 +267,13 @@ export function Practice({ ctx, drawer }: { ctx: Context; drawer: boolean }) {
           </header>
           <article className="card">
             <div className="question-bar">
-              <div className="position">
-                <strong>{String(s.cursor + 1).padStart(2, '0')}</strong> / {s.items.length}
+              <div className="question-meta">
+                <div className="position">
+                  <strong>{String(s.cursor + 1).padStart(2, '0')}</strong> / {s.items.length}
+                </div>
+                <span className="badge">{typeText[q.type]}</span>
+                <small>{q.maxScore === null ? '满分未标注' : q.maxScore + ' 分'}</small>
               </div>
-              <span className="badge">{typeText[q.type]}</span>
-              <small>{q.maxScore === null ? '满分未标注' : q.maxScore + ' 分'}</small>
-              <span className="spacer" />
               {!exam && (
                 <>
                   <IconButton
@@ -317,25 +316,33 @@ export function Practice({ ctx, drawer }: { ctx: Context; drawer: boolean }) {
               <div className="choices">
                 {q.options.map((o) => {
                   const checked = picked.includes(o.key)
-                  const good = locked && q.grading.kind === 'choice' && q.grading.keys.includes(o.key)
+                  const state = choiceState(checked, answerKeys?.includes(o.key))
+                  const missed = multi && state === 'right' && !checked
+                  const description = 'option-' + o.key
                   return (
                     <button
                       key={o.key}
-                      aria-label={'选项 ' + o.key}
+                      aria-label={'选项 ' + o.key + (missed ? '，漏选' : '')}
+                      aria-describedby={description}
                       aria-pressed={checked}
                       disabled={locked}
-                      className={'choice ' + (good ? 'right' : checked ? (locked ? 'bad' : 'picked') : '')}
+                      className={'choice ' + state + (missed ? ' missed' : '')}
                       onClick={() => choose(o.key)}
                     >
-                      <span className={q.type === 'multi' ? 'letter square' : 'letter'}>{o.key}</span>
-                      <Rich text={o.text} bankId={q.bankId} />
-                      {good || (checked && (locked || q.type === 'multi')) ? (
-                        locked && !good ? (
-                          <X />
-                        ) : (
-                          <Check />
-                        )
-                      ) : null}
+                      <span className={multi ? 'letter square' : 'letter'}>
+                        {/* Clip Chromium's trailing line-break highlight to the centered letter. */}
+                        <span className="overflow-clip leading-tight">{o.key}</span>
+                      </span>
+                      <div id={description} className="min-w-0">
+                        <Rich text={o.text} bankId={q.bankId} />
+                        {state === 'right' && <span className="sr-only">正确选项</span>}
+                        {state === 'bad' && <span className="sr-only">错误选项</span>}
+                      </div>
+                      <span className="choice-mark" aria-hidden="true">
+                        {missed && '漏选'}
+                        {state === 'bad' && <X />}
+                        {!missed && (state === 'right' || (multi && state === 'picked')) && <Check />}
+                      </span>
                     </button>
                   )
                 })}

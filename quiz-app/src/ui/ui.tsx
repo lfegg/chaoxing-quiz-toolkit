@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode, type ButtonHTMLAttributes } from 'react'
+import type { ReactNode, ButtonHTMLAttributes } from 'react'
 import { create } from 'zustand'
 import { X, CircleAlert, CheckCircle2 } from 'lucide-react'
 import type { Answer, BankRecord } from '../core/types'
@@ -71,51 +71,64 @@ export function confirmAction(title: string, body: ReactNode, action = '确定',
     </>
   ))
 }
-function Dialog({ m }: { m: Modal }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const el = ref.current!
-    el.showModal()
-    return () => el.close()
-  }, [])
+// Close before React detaches the dialog so the browser can restore focus.
+function mountDialog(el: HTMLDialogElement | null) {
+  if (!el) return
+  el.showModal()
+  return () => el.close()
+}
+export function Dialog({
+  title,
+  cancel,
+  className,
+  children,
+}: Pick<Modal, 'title' | 'cancel'> & { className?: string; children: ReactNode }) {
   return (
     <dialog
-      ref={ref}
-      aria-label={m.title}
+      ref={mountDialog}
+      className={className}
+      aria-label={title}
       onCancel={(e) => {
         e.preventDefault()
-        m.cancel()
+        cancel()
       }}
       onClick={(e) => {
-        if (e.target === ref.current) m.cancel()
+        if (e.target === e.currentTarget) cancel()
       }}
     >
-      <section className="modal">
-        <header>
-          <h2>{m.title}</h2>
-          <IconButton title="关闭" onClick={m.cancel}>
-            <X />
-          </IconButton>
-        </header>
-        {m.content}
-      </section>
+      {children}
     </dialog>
   )
+}
+function openPopover(el: HTMLDivElement | null) {
+  if (el?.showPopover && !el.matches(':popover-open')) el.showPopover()
 }
 export function Overlay() {
   const { modals, toast, busy } = useOverlay()
   return (
     <>
       {modals.map((m) => (
-        <Dialog key={m.id} m={m} />
+        <Dialog key={m.id} title={m.title} cancel={m.cancel}>
+          <section className="modal">
+            <header>
+              <h2>{m.title}</h2>
+              <IconButton title="关闭" onClick={m.cancel}>
+                <X />
+              </IconButton>
+            </header>
+            {m.content}
+          </section>
+        </Dialog>
       ))}
       {busy && (
-        <div className="cover" role="status">
+        <div ref={openPopover} popover="manual" className="cover" role="status">
           <span>{busy}</span>
         </div>
       )}
       {toast && (
         <div
+          ref={openPopover}
+          popover="manual"
           role="status"
           className={'toast ' + (toast.error ? 'error' : '')}
           onClick={() => useOverlay.setState({ toast: undefined })}

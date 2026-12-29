@@ -14,7 +14,7 @@ import { confirmAction, notify, rangeText, report, show, titleOf, typeText } fro
 
 interface Workspace {
   session?: Session
-  save: '已保存' | '保存中' | '保存失败'
+  save: '已保存' | '保存中' | { error: string }
   ready: boolean
   instant: boolean
   includePartial: boolean
@@ -36,17 +36,17 @@ const unsaved: Array<() => Promise<void>> = []
 // Keep writes ordered even when the next key is pressed before IndexedDB resolves.
 export function queue(work: () => Promise<void>) {
   pendingCount++
-  set({ save: unsaved.length ? '保存失败' : '保存中' })
+  if (!unsaved.length) set({ save: '保存中' })
   pending = pending.then(async () => {
     if (!unsaved.length) {
       try {
         await work()
       } catch (e) {
         unsaved.push(work)
-        report(e)
+        set({ save: { error: e instanceof Error ? e.message : String(e) } })
       }
     } else unsaved.push(work)
-    if (--pendingCount === 0) set({ save: unsaved.length ? '保存失败' : '已保存' })
+    if (--pendingCount === 0 && !unsaved.length) set({ save: '已保存' })
   })
   return pending
 }

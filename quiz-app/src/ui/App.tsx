@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
   BookOpen,
@@ -20,16 +20,23 @@ import brand from './brand.svg'
 import { Navigator, Library } from './Sidebars'
 import { Practice } from './Practice'
 import { newRound, retrySave, useWorkspace, type Context } from './workspace'
-import { IconButton, Overlay, isModal, report } from './ui'
+import { Dialog, IconButton, Overlay, isModal, report } from './ui'
 import { importDialog, importFiles } from './transfer'
 import { platform } from '../platform/platform'
 
 type Side = 'left' | 'right'
 const defaults = { left: 260, right: 280, hideLeft: false, hideRight: false, dark: false }
 const key = 'quiz.layout.v1'
+const breakpoint = { left: 920, right: 1180 }
+const minWidth = { left: 220, right: 240 }
+function railWidth(side: Side, width: number) {
+  const min = minWidth[side]
+  return Number.isFinite(width) ? Math.min(min + 160, Math.max(min, Math.round(width))) : defaults[side]
+}
 function readLayout(): typeof defaults {
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(key) || '{}') }
+    const layout = { ...defaults, ...JSON.parse(localStorage.getItem(key) || '{}') }
+    return { ...layout, left: railWidth('left', layout.left), right: railWidth('right', layout.right) }
   } catch {
     return defaults
   }
@@ -46,69 +53,62 @@ function Rail({
   children: ReactNode
 }) {
   const sign = side === 'left' ? 1 : -1
-  const min = side === 'left' ? 220 : 240
-  function resize(w: number) {
-    setWidth(Math.min(min + 160, Math.max(min, Math.round(w))))
+  const min = minWidth[side]
+  // Keep pointer moves local. Persist the final width once the handle is released.
+  const [drag, setDrag] = useState<{ pointerId: number; startX: number; width: number }>()
+  const current = drag?.width ?? width
+  function finishDrag(e: ReactPointerEvent<HTMLDivElement>) {
+    if (drag?.pointerId !== e.pointerId) return
+    setDrag(undefined)
+    if (current !== width) setWidth(current)
   }
   return (
-    <aside style={{ width }} className={'rail ' + side}>
+    <aside style={{ width: current }} className={'rail ' + side}>
       {children}
       <div
         role="separator"
         tabIndex={0}
         aria-label={side === 'left' ? '调整题库栏宽度' : '调整进度栏宽度'}
         aria-orientation="vertical"
-        aria-valuenow={width}
+        aria-valuenow={current}
         aria-valuemax={min + 160}
         aria-valuemin={min}
-        className="resizer"
+        className={'resizer' + (drag ? ' dragging' : '')}
         onDoubleClick={() => setWidth(defaults[side])}
         onKeyDown={(e) => {
           if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
             e.stopPropagation()
             e.preventDefault()
-            resize(width + (e.key === 'ArrowLeft' ? -10 : 10) * sign)
+            setWidth(railWidth(side, width + (e.key === 'ArrowLeft' ? -10 : 10) * sign))
           }
         }}
         onPointerDown={(e) => {
+          if (drag || e.button !== 0 || !e.isPrimary) return
           e.currentTarget.setPointerCapture(e.pointerId)
-          const start = e.clientX
-          e.currentTarget.onpointermove = (event) => resize(width + (event.clientX - start) * sign)
-          e.currentTarget.onlostpointercapture = () => {
-            e.currentTarget.onpointermove = null
-          }
+          setDrag({ pointerId: e.pointerId, startX: e.clientX, width })
         }}
+        onPointerMove={(e) => {
+          if (drag?.pointerId !== e.pointerId || !(e.buttons & 1)) return
+          const next = railWidth(side, width + (e.clientX - drag.startX) * sign)
+          if (next !== current) setDrag({ ...drag, width: next })
+        }}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onLostPointerCapture={finishDrag}
       />
     </aside>
   )
 }
 function Drawer({ side, close, children }: { side: Side; close: () => void; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const el = ref.current!
-    const trigger = document.activeElement as HTMLElement | null
-    el.showModal()
-    return () => {
-      el.close()
-      trigger?.focus()
-    }
-  }, [])
   return (
-    <dialog
-      className={'drawer ' + side}
-      ref={ref}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === ref.current) close()
-      }}
-    >
+    <Dialog className={'drawer ' + side} title={side === 'left' ? '题库栏' : '进度栏'} cancel={close}>
       <aside>
         <IconButton className="drawer-close" title="关闭侧栏" onClick={close}>
           <X />
         </IconButton>
         {children}
       </aside>
-    </dialog>
+    </Dialog>
   )
 }
 
@@ -165,7 +165,7 @@ export function App() {
   const [width, resize] = useState(window.innerWidth)
   const [drawer, open] = useState<Side>()
   const [drag, showDrop] = useState(false)
-  const narrow = (side: Side) => width < (side === 'left' ? 920 : 1180)
+  const narrow = (side: Side) => width < breakpoint[side]
   const toggle = (side: Side) => {
     if (narrow(side)) open(drawer === side ? undefined : side)
     else {
@@ -187,8 +187,9 @@ export function App() {
   }, [])
   useEffect(() => {
     const onSize = () => {
-      resize(window.innerWidth)
-      close()
+      const next = window.innerWidth
+      resize(next)
+      open((side) => (side && next < breakpoint[side] ? side : undefined))
     }
     window.addEventListener('resize', onSize)
     return () => window.removeEventListener('resize', onSize)
@@ -299,13 +300,9 @@ export function App() {
           </div>
         )}
         <div className="spacer" />
-        {save === '保存失败' ? (
-          <button className="text-danger" onClick={retrySave}>
-            保存失败，重试
-          </button>
-        ) : (
-          <span className="saved">
-            <CircleCheck />
+        {typeof save === 'string' && (
+          <span className="saved" role="status">
+            {save === '已保存' && <CircleCheck />}
             {save}
           </span>
         )}
@@ -327,6 +324,12 @@ export function App() {
           <PanelRight />
         </IconButton>
       </header>
+      {typeof save !== 'string' && (
+        <div className="save-error" role="alert">
+          <span title={save.error}>{save.error.split('\n', 1)[0]}</span>
+          <button onClick={retrySave}>保存失败，重试</button>
+        </div>
+      )}
       <div className="workspace">
         {side('left')}
         {ctx ? (
