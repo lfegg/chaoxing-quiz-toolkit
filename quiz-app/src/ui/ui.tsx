@@ -45,14 +45,25 @@ export const busy = (busy?: string) => useOverlay.setState({ busy })
 export function report(e: unknown) {
   notify(e instanceof Error ? e.message : String(e), true)
 }
-export function show<T = void>(title: string, render: (close: (value?: T) => void) => ReactNode) {
+export function show<T = void>(
+  title: string,
+  render: (close: (value?: T) => void) => ReactNode,
+  canCancel?: () => Promise<boolean>,
+) {
   return new Promise<T | undefined>((resolve) => {
     const id = crypto.randomUUID()
     function close(value?: T) {
       useOverlay.setState((s) => ({ modals: s.modals.filter((m) => m.id !== id) }))
       resolve(value)
     }
-    const m = { id, title, content: render(close), cancel: () => close() }
+    const m = {
+      id,
+      title,
+      content: render(close),
+      cancel: async () => {
+        if (!canCancel || (await canCancel())) close()
+      },
+    }
     useOverlay.setState((s) => ({ modals: [...s.modals, m] }))
   })
 }

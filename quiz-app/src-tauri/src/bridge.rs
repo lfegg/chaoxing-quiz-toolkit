@@ -65,22 +65,26 @@ fn local_path(path: FilePath) -> Result<PathBuf, String> {
     path.into_path().map_err(|_| "请选择本地文件".into())
 }
 
-// Only the app window may invoke these commands. Native dialogs and disk I/O
-// must stay off both the WebView UI thread and the async executor.
+pub(crate) fn authorize(window: &WebviewWindow) -> Result<(), String> {
+    let url = window.url().map_err(|_| DENIED)?;
+    let origin = url.origin().ascii_serialization();
+    if window.label() != "main"
+        || !(origin == "https://tauri.localhost"
+            || cfg!(debug_assertions) && origin == "http://127.0.0.1:18781")
+    {
+        return Err(DENIED.into());
+    }
+    Ok(())
+}
+
+// Native dialogs and disk I/O must stay off the WebView UI thread and async executor.
 async fn run<T, F>(window: WebviewWindow, task: F) -> Result<T, String>
 where
     T: Send + 'static,
     F: FnOnce(&WebviewWindow, &mut Session) -> Result<T, String> + Send + 'static,
 {
     tauri::async_runtime::spawn_blocking(move || {
-        let url = window.url().map_err(|_| DENIED)?;
-        let origin = url.origin().ascii_serialization();
-        if window.label() != "main"
-            || !(origin == "https://tauri.localhost"
-                || cfg!(debug_assertions) && origin == "http://127.0.0.1:18781")
-        {
-            return Err(DENIED.into());
-        }
+        authorize(&window)?;
         let transfers = window.state::<Transfers>();
         let mut session = transfers
             .inner()
@@ -332,7 +336,7 @@ fn backup_extension(name: &str, size: u64) -> Result<String, String> {
             .all(|c| c.is_alphanumeric() || "_.() -".contains(c))
         || !matches!(path.file_stem().and_then(|s| s.to_str()), Some(stem) if (1..=160).contains(&stem.chars().count()))
     {
-        return Err("备份文件名或大小无效".into());
+        return Err("文件名或大小无效".into());
     }
     Ok(ext)
 }
@@ -366,9 +370,9 @@ pub(crate) async fn begin_save(
             .dialog()
             .file()
             .set_parent(win)
-            .set_title("保存拾题备份")
+            .set_title("保存拾题文件")
             .set_file_name(name)
-            .add_filter("拾题备份", &[&ext])
+            .add_filter("拾题文件", &[&ext])
             .blocking_save_file();
         let Some(path) = target else { return Ok(None) };
         let writer = Writer::create(local_path(path)?, &ext, size)?;

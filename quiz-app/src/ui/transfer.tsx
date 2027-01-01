@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Archive, FileUp, FolderOpen, HardDriveDownload, Import } from 'lucide-react'
+import { Archive, FileText, FileUp, FolderOpen, HardDriveDownload, Import } from 'lucide-react'
 import { parseFiles } from '../core/importer'
 import { createBackup, previewBackup, restoreBackup, type RestorePlan } from '../core/backup'
 import { localDay } from '../core/learning'
@@ -22,18 +22,45 @@ export async function importDialog() {
           选择文件夹<small>包含解压后的题库和图片</small>
         </button>
       </div>
-      <p className="muted">也可以把文件直接拖入窗口。所有数据保存在本机，支持题库格式 1.0.0 和 1.1.0。</p>
+      <button className="tile doc-entry" aria-label="文档转题库" onClick={() => close('document')}>
+        <FileText />
+        文档转题库
+        <small>Word / PDF / 文本 · 导出 JSON 或 AI 校验后导入</small>
+      </button>
+      <p className="muted">也可以把题库包或单份文档直接拖入窗口。支持题库格式 1.0.0 和 1.1.0。</p>
       <button className="link" onClick={() => close('restore')}>
         从拾题备份恢复
       </button>
     </>
   ))
+  if (choice === 'document') return openConverter()
   if (choice === 'restore') return restore()
   if (choice) await importFiles(platform.openFilesDialog(choice === 'files' ? 'files' : 'directory'))
 }
-export async function importFiles(request: Promise<VirtualFile[]>) {
+async function openConverter(file?: File) {
+  const { convertDocument } = await import('./DocumentConverter')
+  await convertDocument(
+    async (json) =>
+      !!(await importFiles(
+        Promise.resolve([
+          { relativePath: json.name, sourceId: crypto.randomUUID(), readBlob: async () => json },
+        ]),
+      )),
+    file,
+  )
+}
+
+export async function importFiles(request: Promise<VirtualFile[]>): Promise<boolean | void> {
   const files = await request
   if (!files.length) return
+  const docs = files.filter(
+    (f) => !f.relativePath.includes('/') && /\.(docx?|pdf|txt|md)$/i.test(f.relativePath),
+  )
+  if (docs.length) {
+    if (files.length !== 1) throw Error('请单独拖入一份文档转换，不要与其他文件混选')
+    const doc = docs[0]
+    return openConverter(new File([await doc.readBlob()], doc.relativePath))
+  }
   await flush()
   const options = { scan: false, allowUnknown: false }
   while (true) {
@@ -188,7 +215,7 @@ export async function importFiles(request: Promise<VirtualFile[]>) {
         </>
       ))
     else notify(log[0])
-    return
+    return saved > 0
   }
 }
 

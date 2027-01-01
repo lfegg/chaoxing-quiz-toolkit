@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod bridge;
+mod review;
 
 use tauri::{webview::NewWindowResponse, WebviewWindowBuilder};
 
@@ -15,6 +16,7 @@ fn main() {
             bridge::write_chunk,
             bridge::cancel_transfer,
             bridge::open_external,
+            review::review_questions,
         ])
         .setup(|app| {
             let config = &app.config().app.windows[0];

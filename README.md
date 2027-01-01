@@ -6,7 +6,11 @@
 
 ![拾题练习界面，左侧选章节，中间答题，右侧查看错题与进度](docs/quiz-workspace.png)
 
-## 还没有题库？
+## 手里有 Word 或 PDF？
+
+在拾题里点「导入题库 → 文档转题库」，选 DOCX、文字版 PDF、TXT、Markdown 或直接粘贴题目。可以在本机导出 JSON，也可以[完成 AI 校验后直接入库](quiz-app/README.md#文档转题库)。
+
+## 从学习通导出
 
 1. 在 Chrome 中启用 Tampermonkey，新建脚本，粘贴[导出器源码](exporter/src/chaoxing_exporter.user.js)并保存。
 2. 登录学习通并刷新课程页。在作业或考试的批阅详情页点「导出本章」。想一次下载多份，去课程的作业或考试列表点「批量导出」。

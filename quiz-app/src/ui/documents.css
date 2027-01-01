@@ -1,0 +1,274 @@
+dialog:has(.doc-tool) {
+  max-width: min(1000px, calc(100vw - 32px));
+  max-height: 94dvh;
+}
+dialog:has(.doc-tool) > .modal {
+  height: min(800px, 93dvh);
+}
+.doc-tool,
+.doc-source,
+.doc-index,
+.doc-list,
+.doc-field {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 12px;
+}
+.doc-tool,
+.doc-source,
+.doc-source textarea,
+.doc-layout {
+  flex: 1;
+}
+.doc-tool small,
+.doc-ai small {
+  font-size: 12px;
+}
+.doc-tool .warning,
+.doc-ai .warning {
+  margin: 0;
+}
+.doc-alerts,
+.doc-notes {
+  color: var(--warning-text);
+  background: var(--field);
+  border-left: 3px solid var(--accent);
+  padding: 9px 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.doc-alerts {
+  flex: none;
+  max-height: 120px;
+  overflow: auto;
+}
+.doc-alerts p {
+  margin-top: 5px;
+}
+.doc-drop {
+  flex: none;
+  padding: 24px 12px;
+  background: var(--rail);
+}
+.doc-drop span {
+  font-size: 16px;
+}
+.doc-source textarea,
+.doc-raw pre,
+.doc-ai textarea {
+  font: 13px/1.75 var(--mono);
+  padding: 12px 15px;
+}
+.doc-source textarea {
+  min-height: 120px;
+  resize: none;
+}
+.doc-top label {
+  flex: 1;
+  min-width: 210px;
+}
+.doc-layout {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(182px, 26%) 1fr;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.doc-index {
+  padding: 12px 0;
+  background: var(--rail);
+  border-right: 1px solid var(--line);
+  min-width: 0;
+  gap: 10px;
+}
+.doc-index .twos {
+  gap: 0;
+  margin: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--panel);
+}
+.doc-index .twos button {
+  padding: 7px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.doc-index .twos button[aria-pressed='true'] {
+  background: var(--solid);
+  color: var(--on-solid);
+  border-radius: 2px;
+}
+.doc-editor,
+.doc-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.doc-list {
+  gap: 2px;
+  padding: 0 7px;
+}
+.doc-list button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 9px;
+  min-width: 0;
+  padding: 11px 9px;
+  font-size: 13px;
+  border-left: 3px solid transparent;
+}
+.doc-list span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.doc-list button:hover {
+  background: var(--hover);
+}
+.doc-list button[aria-current] {
+  border-color: var(--olive);
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+}
+.doc-editor {
+  padding: 15px 18px;
+  min-width: 0;
+}
+.doc-raw {
+  font-size: 13px;
+  color: var(--muted);
+}
+.doc-raw pre {
+  margin-top: 6px;
+  color: var(--text);
+  background: var(--rail);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 240px;
+  overflow: auto;
+}
+.doc-field {
+  align-items: stretch;
+  gap: 6px;
+}
+.doc-key {
+  flex: 1;
+  min-width: 150px;
+}
+.doc-options .row {
+  margin-bottom: 5px;
+  gap: 7px;
+}
+.doc-question.stack {
+  gap: 10px;
+}
+.doc-options .row > button:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 36px;
+  font: 600 14px var(--mono);
+  color: var(--ink);
+  background: var(--rail);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+.doc-options .row > button:first-child[aria-pressed='true'] {
+  color: white;
+  background: var(--green-solid);
+  border-color: var(--green-solid);
+}
+.doc-options .row > button:first-child svg {
+  width: 15px;
+}
+.doc-options textarea {
+  resize: vertical;
+  field-sizing: content;
+  min-height: 38px;
+  max-height: 180px;
+  flex: 1;
+}
+.doc-footer {
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+}
+.doc-footer small {
+  max-width: 100%;
+}
+.doc-ai label {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.doc-ai details textarea {
+  margin-top: 8px;
+}
+@media (max-width: 760px), (max-height: 570px) {
+  dialog:has(.doc-tool) > .modal {
+    height: auto;
+    padding: 14px;
+    gap: 12px;
+  }
+  .doc-source textarea {
+    flex: auto;
+    height: 32dvh;
+  }
+  .doc-layout {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+  .doc-index {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    gap: 6px;
+    padding: 8px 0;
+  }
+  .doc-list {
+    flex-direction: row;
+    overflow: auto;
+    padding: 0 8px;
+  }
+  .doc-list button {
+    width: 155px;
+    flex: none;
+    padding: 8px 6px;
+  }
+  .doc-editor {
+    padding: 12px;
+    overflow: visible;
+  }
+  .doc-footer .spacer {
+    display: none;
+  }
+  .doc-footer small {
+    width: 100%;
+  }
+  .doc-footer .btn {
+    flex: 1;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .doc-drop {
+    padding: 12px;
+  }
+}
+@media (max-width: 480px) {
+  dialog:has(.doc-tool) {
+    max-width: calc(100vw - 12px);
+  }
+  .doc-footer .btn svg {
+    display: none;
+  }
+  .doc-footer .btn {
+    padding-inline: 5px;
+  }
+}

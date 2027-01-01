@@ -340,7 +340,7 @@ export function App() {
               <>
                 <BookPlus />
                 <h1>选择或导入一份题库</h1>
-                <p>支持学习通导出器生成的 JSON、ZIP 和文件夹</p>
+                <p>支持 JSON、ZIP、文件夹和 Word、PDF 文档</p>
                 <button className="btn primary" onClick={() => importDialog().catch(report)}>
                   导入题库
                 </button>
@@ -356,7 +356,7 @@ export function App() {
         <div className="cover drop">
           <span>
             <CloudUpload />
-            松开以导入题库
+            松开以导入题库或转换文档
           </span>
         </div>
       )}

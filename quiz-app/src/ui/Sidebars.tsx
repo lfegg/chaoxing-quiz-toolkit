@@ -259,7 +259,7 @@ export function Library({ banks, totals, ctx, close }: LibraryProps) {
       <div className="lib-bottom">
         <button className="dropzone" onClick={choose}>
           <CloudUpload />
-          拖拽题库到这里<small>JSON、ZIP 或文件夹</small>
+          拖入题库或文档<small>JSON、ZIP、Word、PDF</small>
         </button>
         <div className="row">
           <button className="side-link" onClick={openDialog(backupDialog)}>

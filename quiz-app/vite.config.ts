@@ -1,6 +1,13 @@
 import { defineConfig } from 'vitest/config'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+import { readFileSync, readdirSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
+
+// Serve the same Adobe character maps offline in the browser and WebView2.
+const cmapDir = join(dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json')), 'cmaps')
+const cmaps = new Set(readdirSync(cmapDir))
 
 export default defineConfig(({ mode }) => ({
   base: './',
@@ -14,6 +21,25 @@ export default defineConfig(({ mode }) => ({
         return mode === 'desktop' || process.env.TAURI_ENV_PLATFORM
           ? html.replace(/<meta\s+http-equiv="Content-Security-Policy"[^>]*>/i, '')
           : html
+      },
+    },
+    {
+      name: 'pdf-character-maps',
+      configureServer(server) {
+        server.middlewares.use('/cmaps', (req, res, next) => {
+          const name = req.url?.slice(1) || ''
+          if (!cmaps.has(name)) return next()
+          res.setHeader('Content-Type', 'application/octet-stream')
+          res.end(readFileSync(join(cmapDir, name)))
+        })
+      },
+      generateBundle() {
+        for (const name of cmaps)
+          this.emitFile({
+            type: 'asset',
+            fileName: 'cmaps/' + name,
+            source: readFileSync(join(cmapDir, name)),
+          })
       },
     },
     react(),
