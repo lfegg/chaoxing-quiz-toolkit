@@ -6,6 +6,7 @@ import {
   CloudUpload,
   ClipboardPenLine,
   Focus,
+  History,
   Moon,
   PanelLeft,
   PanelRight,
@@ -19,10 +20,11 @@ import { db } from '../db/database'
 import brand from './brand.svg'
 import { Navigator, Library } from './Sidebars'
 import { Practice } from './Practice'
-import { newRound, retrySave, useWorkspace, type Context } from './workspace'
+import { history, newRound, retrySave, useWorkspace, type Context } from './workspace'
 import { Dialog, IconButton, Overlay, isModal, report } from './ui'
 import { importDialog, importFiles } from './transfer'
 import { platform } from '../platform/platform'
+import { PwaBanners } from './Pwa'
 
 type Side = 'left' | 'right'
 const defaults = { left: 260, right: 280, hideLeft: false, hideRight: false, dark: false }
@@ -197,6 +199,9 @@ export function App() {
   useEffect(() => {
     localStorage.setItem(key, JSON.stringify(layout))
     document.documentElement.classList.toggle('dark', layout.dark)
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', layout.dark ? '#161715' : '#f3f2ec')
   }, [layout])
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -287,7 +292,9 @@ export function App() {
               onClick={() => newRound(ctx).catch(report)}
             >
               <BookOpen />
-              练习<span>模式</span>
+              <span className="mode-label">
+                练习<span>模式</span>
+              </span>
             </button>
             <button
               aria-label="自测模式"
@@ -295,7 +302,9 @@ export function App() {
               onClick={() => newRound(ctx, 'exam').catch(report)}
             >
               <ClipboardPenLine />
-              自测<span>模式</span>
+              <span className="mode-label">
+                自测<span>模式</span>
+              </span>
             </button>
           </div>
         )}
@@ -319,11 +328,17 @@ export function App() {
         >
           {layout.dark ? <Sun /> : <Moon />}
         </IconButton>
+        {ctx && (
+          <IconButton className="mobile-history" title="练习记录" onClick={() => history(ctx).catch(report)}>
+            <History />
+          </IconButton>
+        )}
         <div className="rule" />
         <IconButton title="切换进度栏" onClick={() => toggle('right')}>
           <PanelRight />
         </IconButton>
       </header>
+      <PwaBanners />
       {typeof save !== 'string' && (
         <div className="save-error" role="alert">
           <span title={save.error}>{save.error.split('\n', 1)[0]}</span>
@@ -340,7 +355,11 @@ export function App() {
               <>
                 <BookPlus />
                 <h1>选择或导入一份题库</h1>
-                <p>支持 JSON、ZIP、文件夹和 Word、PDF 文档</p>
+                <p>
+                  {platform.isMobile
+                    ? '支持 JSON、ZIP 和 Word、PDF 文档'
+                    : '支持 JSON、ZIP、文件夹和 Word、PDF 文档'}
+                </p>
                 <button className="btn primary" onClick={() => importDialog().catch(report)}>
                   导入题库
                 </button>

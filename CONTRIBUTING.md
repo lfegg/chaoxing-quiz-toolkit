@@ -22,6 +22,13 @@
 
 改导出逻辑时编辑 [chaoxing_exporter.user.js](exporter/src/chaoxing_exporter.user.js)，运行构建后将 [Console 版本](exporter/dist/export_chaoxing.js) 一并提交。保留油猴脚本名称和命名空间，方便覆盖升级。改动[导出格式](exporter/REFERENCE.md)时，请同时验证拾题能否导入。
 
+## 网页版与 PWA
+
+- `npm run build:web` 输出 `quiz-app/dist/`，除静态资源外还包含 `sw.js`、`manifest.webmanifest` 和 `icons/`。将整个目录部署到 HTTPS 静态站点即可（GitHub Pages、Cloudflare Pages 等）；`base: './'` 也支持部署在子路径下。
+- `npm run preview` 在本机预览构建产物。Service Worker 只在网页版生产构建中生成并注册；`dist-tauri/` 不带 `sw.js`，Tauri 内也不会调用 PWA 安装逻辑。
+- 离线端到端测试需要先构建再用预览模式：PowerShell 执行 `$env:QUIZ_PREVIEW='1'; npm run test:e2e`，或 POSIX 执行 `QUIZ_PREVIEW=1 npm run test:e2e`。其余测试默认使用开发服务器。
+- 部署时不要给 `sw.js` 设置长期强缓存（建议 `Cache-Control: no-cache`）；`manifest.webmanifest` 与图标需保持同源可访问。
+
 ## Windows 桌面版
 
 在 Windows x64 上准备 [Tauri 2 开发环境](https://v2.tauri.app/start/prerequisites/)。安装 Visual Studio 的「使用 C++ 的桌面开发」组件、Windows SDK、WebView2 和 Rust 稳定版。Rust 版本要求见 [Cargo.toml](quiz-app/src-tauri/Cargo.toml)。

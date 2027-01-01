@@ -217,7 +217,13 @@ function DocumentConverter({ initial, onImport, dirty, close }: Props) {
       } else {
         const result = await platform.saveBlobToUser(file, file.name)
         if (result !== 'cancelled') {
-          setMessage(result === 'saved' ? 'JSON 已保存' : '已请求下载 JSON')
+          setMessage(
+            result === 'saved'
+              ? 'JSON 已保存'
+              : result === 'shared'
+                ? '已打开系统分享面板'
+                : '已请求下载 JSON',
+          )
           dirty(false)
         }
       }
@@ -292,7 +298,7 @@ function DocumentConverter({ initial, onImport, dirty, close }: Props) {
             }}
           >
             <FileUp />
-            <span>{fileName || '选择或拖入文档'}</span>
+            <span>{fileName || (platform.isMobile ? '选择文档' : '选择或拖入文档')}</span>
             <small>DOCX · 文字版 PDF · TXT · MD　最多 32 MiB</small>
           </button>
           <div className="row">

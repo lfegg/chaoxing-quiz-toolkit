@@ -32,6 +32,7 @@ import { act, current, newRound, openBank, useWorkspace, type Context } from './
 import { backupDialog, importDialog } from './transfer'
 import { manageBank, manageCategories } from './organize'
 import { origin } from './Practice'
+import { platform } from '../platform/platform'
 
 type Counts = ReturnType<typeof stats>
 function ProgressLine({ c, total }: { c: Counts; total: number }) {
@@ -259,7 +260,8 @@ export function Library({ banks, totals, ctx, close }: LibraryProps) {
       <div className="lib-bottom">
         <button className="dropzone" onClick={choose}>
           <CloudUpload />
-          拖入题库或文档<small>JSON、ZIP、Word、PDF</small>
+          {platform.isMobile ? '导入题库或文档' : '拖入题库或文档'}
+          <small>JSON、ZIP、Word、PDF</small>
         </button>
         <div className="row">
           <button className="side-link" onClick={openDialog(backupDialog)}>

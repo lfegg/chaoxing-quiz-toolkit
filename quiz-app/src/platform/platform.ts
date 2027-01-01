@@ -2,12 +2,14 @@ import { isTauri } from '@tauri-apps/api/core'
 import { saveBackup, selectFiles, type Selection } from './desktop'
 import type { VirtualFile } from '../core/types'
 
+export type SaveResult = 'requested' | 'saved' | 'cancelled' | 'shared'
 export interface PlatformAdapter {
   kind: 'tauri' | 'web'
+  isMobile: boolean
   openFilesDialog(mode?: Selection): Promise<VirtualFile[]>
   openDirectoryDialog(): Promise<VirtualFile[]>
   readDataTransfer(dt: DataTransfer): Promise<VirtualFile[]>
-  saveBlobToUser(blob: Blob, name: string): Promise<'requested' | 'saved' | 'cancelled'>
+  saveBlobToUser(blob: Blob, name: string): Promise<SaveResult>
 }
 
 function fromFiles(files: File[], directory = false): VirtualFile[] {
@@ -48,13 +50,39 @@ async function dropped(dt: DataTransfer) {
 }
 
 const desktop = isTauri()
+const mobileUA =
+  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+const touchOnly =
+  window.matchMedia?.('(pointer: coarse)').matches && window.matchMedia?.('(hover: none)').matches
+const mobile = !desktop && (mobileUA || touchOnly)
+
+async function shareFile(blob: Blob, name: string): Promise<SaveResult | undefined> {
+  if (!mobile) return
+  const share = navigator as Navigator & {
+    canShare?: (data: ShareData) => boolean
+    share?: (data: ShareData) => Promise<void>
+  }
+  if (typeof share.share !== 'function') return
+  const type = blob.type || (/\.zip$/i.test(name) ? 'application/zip' : 'application/json')
+  const file = new File([blob], name, { type })
+  if (typeof share.canShare === 'function' && !share.canShare({ files: [file] })) return
+  try {
+    await share.share({ files: [file], title: name })
+    return 'shared'
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled'
+    // Browsers without file sharing fall back to a regular download.
+  }
+}
+
 async function choose(mode: Selection = 'files'): Promise<VirtualFile[]> {
   if (desktop) return selectFiles(mode)
   return new Promise((resolve) => {
     const input = document.createElement('input')
     input.type = 'file'
     if (mode === 'directory') input.webkitdirectory = true
-    else input.accept = '.json,.zip'
+    else input.accept = '.json,.zip,application/json,application/zip'
     input.multiple = mode !== 'backup'
     input.onchange = () => resolve(fromFiles([...(input.files || [])], mode === 'directory'))
     input.oncancel = () => resolve([])
@@ -64,11 +92,14 @@ async function choose(mode: Selection = 'files'): Promise<VirtualFile[]> {
 
 export const platform: PlatformAdapter = {
   kind: desktop ? 'tauri' : 'web',
+  isMobile: mobile,
   openFilesDialog: choose,
   openDirectoryDialog: () => choose('directory'),
   readDataTransfer: dropped,
   async saveBlobToUser(blob, name) {
     if (desktop) return saveBackup(blob, name)
+    const shared = await shareFile(blob, name)
+    if (shared) return shared
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = name

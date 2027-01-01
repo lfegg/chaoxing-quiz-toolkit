@@ -2,7 +2,7 @@
 
 [使用指南](README.md) · [构建与测试](../CONTRIBUTING.md) · [导出器与题库格式](../exporter/README.md)
 
-拾题用同一套 React 界面运行在浏览器和 Windows WebView2 中。学习通导出器独立运行。两者通过用户选取的题库文件交换数据，拾题无需访问学习通账号。
+拾题用同一套 React 界面运行在浏览器（含可安装的 PWA）和 Windows WebView2 中。学习通导出器独立运行。两者通过用户选取的题库文件交换数据，拾题无需访问学习通账号。
 
 ## 从哪里读代码
 
@@ -13,6 +13,7 @@
 | 归档、题目校验、判分和备份格式 | `src/core/archive.ts`、`importer.ts`、`schema.ts`、`learning.ts`、`backup.ts` |
 | 数据库结构与写入事务 | `src/db/store.ts`、`database.ts`、`sessions.ts` |
 | 浏览器与桌面文件操作 | `src/platform/platform.ts`、`src/platform/desktop.ts` |
+| PWA 离线缓存、安装与持久存储 | `vite.config.ts`、`src/ui/Pwa.tsx`、`src/platform/pwa.ts`、`public/manifest.webmanifest` |
 | 原生窗口、文件对话框与传输 | `src-tauri/src/main.rs`、`bridge.rs` |
 
 ## 从文件到题库
@@ -105,6 +106,16 @@ Dexie 管理名为 `shiti-quiz` 的 IndexedDB。每次新增题库或另存副�
 2. 预览按实例 ID 或内容指纹查找候选，并核对原卷、来源和图片。完整备份中的新题库默认新增。已有候选默认跳过，替换必须指定兼容实例，同一目标不能被多份记录覆盖。
 3. 提交时在写事务内重新核对目标快照。如果预览后已有新记录，拒绝过期操作。恢复会重新映射轮次、作答 ID 和题目引用。替换会覆盖所选实例的历史、笔记和草稿，保留现有原卷。
 
+## PWA 与离线边界
+
+- **构建**　`vite.config.ts` 的 `shiti-pwa-offline` 只在网页版生产构建执行。它扫描 `dist/`（含按需加载的文档转换器、PDF worker、字体和 169 个字符映射），按内容生成版本摘要并写入 `sw.js`。桌面构建不生成也不注册 Service Worker。
+- **缓存**　`sw.js` 在安装时把同源资源预缓存到 `shiti-pwa-<版本>`。页面导航走网络优先、失败回退缓存的 `index.html`；静态资源缓存优先。Vite 的模块脚本和样式带 `crossorigin`，缓存响应的 `Vary: Origin` 与预缓存请求不同，因此匹配时使用 `ignoreVary: true`。跨域模型请求不经过 Service Worker，也不进入缓存。
+- **更新**　新版本安装后等待激活，由 `src/ui/Pwa.tsx` 显示「刷新更新」。用户确认后发送 `SKIP_WAITING`，新 Worker 清理旧缓存、接管页面并刷新。首次安装不弹更新提示。
+- **安装**　`beforeinstallprompt` 由浏览器触发，桌面浏览器在页面顶部显示安装横幅；手机上为腾出练习空间隐藏该横幅，安装入口放在「备份与恢复」里，iOS 不提供安装事件，改为显示添加到主屏幕步骤。安装事件和关闭状态只存在本机。`src/platform/pwa.ts` 负责注册 Service Worker、查询存储和申请持久保留。
+- **手机练习布局**　650px 以下隐藏品牌、文字标签和练习页标题栏，顶部只保留题库、练习/自测、主题、练习记录和进度图标；`practice > .scroll > .paper` 与 `.card` 纵向撑满，选项网格按剩余高度拉伸，空间不足时仍由滚动容器处理。粗指针设备同时放大触控目标和输入字号。
+- **手机文件流**　`src/platform/platform.ts` 用移动 UA 或粗指针且无悬停判断手机浏览器。手机上隐藏文件夹导入和拖拽文案；导出优先调用 Web Share API（文件分享），取消不保存，不支持或失败时回退普通下载。桌面浏览器行为不变。
+- **存储**　IndexedDB 与 Cache Storage 共享同源配额。安装为 PWA 后可申请持久存储，但浏览器仍可能因空间不足或用户清理而删除数据；状态显示在「备份与恢复」，备份是唯一的迁移和恢复手段。手机 PWA、电脑浏览器和桌面版的数据互相独立。
+
 ## Windows 桌面边界
 
 - 浏览器和 Tauri 共用 HTML5 拖放。Tauri 窗口关闭原生拖放接管，以保留文件拖入与题库分类拖拽。
@@ -120,6 +131,7 @@ Dexie 管理名为 `shiti-quiz` 的 IndexedDB。每次新增题库或另存副�
 | --- | --- |
 | `tests/unit/` | 合成导出包、旧版兼容、判分与跨日复习、事务回滚、备份冲突和桌面传输 |
 | `tests/web/` | 浏览器中的拖放、补图、答题、恢复、分类和窄屏交互 |
+| `tests/web/pwa.spec.ts` | manifest 与图标、安装横幅、iOS 指引、手机文件流与系统分享；`QUIZ_PREVIEW=1` 时验证生产构建离线启动 |
 | `src-tauri/src/bridge/tests.rs` | Rust 文件处理、传输限制和外链校验 |
 | `tests/desktop/` | 真实 EXE 和隔离的 WebView2 用户目录。验证草稿重启及跨目录恢复，模拟成功的文件传输 |
 

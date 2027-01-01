@@ -12,6 +12,7 @@
   ],
   "scripts": {
     "dev": "npm run dev -w quiz-app",
+    "preview": "npm run preview -w quiz-app",
     "dev:desktop": "npm run dev:desktop -w quiz-app",
     "build": "npm run build:exporter && npm run build:web",
     "build:exporter": "npm run build -w exporter",

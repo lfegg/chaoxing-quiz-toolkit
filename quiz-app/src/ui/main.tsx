@@ -3,9 +3,11 @@ import { App } from './App'
 import { initDB } from '../db/database'
 import { seedExamples } from './samples'
 import { openBank } from './workspace'
+import { initPwa } from './Pwa'
 import 'katex/dist/katex.min.css'
 import './index.css'
 
+initPwa()
 const root = createRoot(document.getElementById('root')!)
 async function init() {
   await initDB()

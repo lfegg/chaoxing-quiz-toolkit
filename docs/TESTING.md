@@ -10,9 +10,9 @@
 | `npm test -w exporter` | 只测[导出器与磁盘校验器](../exporter/tests/) |
 | `npm test -w quiz-app` | 只测[拾题单元测试](../quiz-app/tests/unit/) |
 | `npm run test:rust` | [原生文件操作](../quiz-app/src-tauri/src/bridge/tests.rs)，包括大小限制、中断清理、原子写入和 HTTPS 限制 |
-| `npm run test:e2e` | [无头浏览器回归](../quiz-app/tests/web/)，包括拖入 ZIP、补图、答题、刷新续答、分类和窄屏交互 |
+| `npm run test:e2e` | [无头浏览器回归](../quiz-app/tests/web/)，包括拖入 ZIP、补图、答题、刷新续答、分类、窄屏交互和 PWA 安装入口 |
 
-浏览器测试使用本机 Chrome 和 18782 端口。可用环境变量 `QUIZ_BROWSER=msedge` 切换到 Edge。先运行 `npm run build:web` 再设置 `QUIZ_PREVIEW=1`，可验证生产构建。
+浏览器测试使用本机 Chrome 和 18782 端口。可用环境变量 `QUIZ_BROWSER=msedge` 切换到 Edge。先运行 `npm run build:web` 再设置 `QUIZ_PREVIEW=1`，可验证生产构建和 Service Worker 离线启动（开发服务器模式下该用例自动跳过）。
 
 ## 导出器
 

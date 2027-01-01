@@ -8,26 +8,34 @@ import { db, importBundle, inspectBundle } from '../db/database'
 import { platform } from '../platform/platform'
 import { busy, confirmAction, notify, show, titleOf } from './ui'
 import { flush, openBank, useWorkspace } from './workspace'
+import { PwaBackupInfo } from './Pwa'
 
 export async function importDialog() {
+  const mobile = platform.isMobile
   const choice = await show<string>('导入题库', (close) => (
     <>
-      <div className="twos">
+      <div className={mobile ? 'stack' : 'twos'}>
         <button className="tile" onClick={() => close('files')}>
           <FileUp />
           选择 JSON / ZIP<small>支持多选和整课批量包</small>
         </button>
-        <button className="tile" onClick={() => close('directory')}>
-          <FolderOpen />
-          选择文件夹<small>包含解压后的题库和图片</small>
-        </button>
+        {!mobile && (
+          <button className="tile" onClick={() => close('directory')}>
+            <FolderOpen />
+            选择文件夹<small>包含解压后的题库和图片</small>
+          </button>
+        )}
       </div>
       <button className="tile doc-entry" aria-label="文档转题库" onClick={() => close('document')}>
         <FileText />
         文档转题库
         <small>Word / PDF / 文本 · 导出 JSON 或 AI 校验后导入</small>
       </button>
-      <p className="muted">也可以把题库包或单份文档直接拖入窗口。支持题库格式 1.0.0 和 1.1.0。</p>
+      <p className="muted">
+        {mobile
+          ? '也可以导入 Word、PDF 等文档。支持题库格式 1.0.0 和 1.1.0。'
+          : '也可以把题库包或单份文档直接拖入窗口。支持题库格式 1.0.0 和 1.1.0。'}
+      </p>
       <button className="link" onClick={() => close('restore')}>
         从拾题备份恢复
       </button>
@@ -228,7 +236,14 @@ async function exportData(full: boolean) {
       blob,
       '拾题-' + (full ? '完整备份' : '学习进度') + '-' + localDay() + (full ? '.zip' : '.json'),
     )
-    if (result !== 'cancelled') notify(result === 'saved' ? '备份已保存' : '已请求下载，请检查浏览器下载记录')
+    if (result !== 'cancelled')
+      notify(
+        result === 'saved'
+          ? '备份已保存'
+          : result === 'shared'
+            ? '已打开系统分享面板'
+            : '已请求下载，请检查浏览器下载记录',
+      )
   } finally {
     busy()
   }
@@ -313,6 +328,7 @@ export async function backupDialog() {
         数据仅保存在当前{platform.kind === 'web' ? '浏览器的这个站点' : '桌面应用'}
         。清理数据或更换设备前，请先保存备份。
       </p>
+      <PwaBackupInfo />
       <div className="twos">
         <button className="tile" onClick={() => close('full')}>
           <Archive />

@@ -22,6 +22,8 @@
 
 **Windows**　有便携版就双击 `Shiti-Tauri-Portable-1.0.0-x64.exe`。如果下载的是 GitHub 源码，里面没有 EXE，可以[自己打包](CONTRIBUTING.md#windows-桌面版)，也可以直接运行网页版。
 
+**手机 / 平板**　把网页版部署到 HTTPS 后，用手机浏览器打开即可使用，也可以安装为 PWA 离线刷题。安装方法和限制见[手机与平板 PWA](quiz-app/README.md#手机与平板-pwa)。
+
 **网页版**　安装 Node.js 24，在项目根目录打开终端，首次运行以下两条命令。以后只需第二条。
 
 ```sh
